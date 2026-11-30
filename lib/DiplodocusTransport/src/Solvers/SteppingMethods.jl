@@ -637,6 +637,8 @@ function worker!(method::ExponentialRosenbrockEulerKrylovStruct,worker::Int,jobs
 
     for (off_space, dt, done) in jobs # each job is a space index to be processed
 
+        try
+
         idx_range = n_momentum*off_space+1:n_momentum*(off_space+1)
 
         @inbounds HasInjection = method.HasInjection[off_space+1]
@@ -647,7 +649,6 @@ function worker!(method::ExponentialRosenbrockEulerKrylovStruct,worker::Int,jobs
 
         if !HasInjection && sum(fstep_d) == zero(DevicePrecision) 
             println("space: ", off_space," no change"," dt: ", dt)
-            put!(done, nothing) # signal that this job is done
             continue
         end
 
@@ -699,10 +700,8 @@ function worker!(method::ExponentialRosenbrockEulerKrylovStruct,worker::Int,jobs
 
                 # Form F
                 mul!(F_d,MBinMulStep,fold_d,invA_d * dtscale_d,zero(DevicePrecision))
-
-                @. F_d += df_Inj_d * dtscale_d 
-                if norm(F_d) < DevicePrecision(1e-30) # no change in distribution or just small numerical round off
-                    break
+                if HasInjection
+                    @. F_d += df_Inj_d * dtscale_d 
                 end
 
                 # Diagonal scaling of J and F to improve conditioning for Krylov subspace approximation
@@ -712,6 +711,15 @@ function worker!(method::ExponentialRosenbrockEulerKrylovStruct,worker::Int,jobs
 
                 copyto!(J,J_d) # copy to host for Arnoldi and scaling
                 copyto!(F,F_d) # copy to host for Arnoldi and scaling
+
+                normF = norm(F)
+                if normF < DevicePrecision(1e-24) # no change in distribution or just small numerical round off
+                    break
+                end
+
+                if !isfinite(normF)
+                    @warn "off_space: $off_space, norm(F): $normF non-finite, sum(fold_d): $(sum(fold_d)), sum(J): $(sum(J)), sum(F): $(sum(F)), sum(MBinMulStep): $(sum(MBinMulStep)), sum(MEmiPFlux): $(sum(MEmiPFlux))"
+                end
 
                 tau = 1e-8
                 mul!(JF,J,F)
@@ -733,12 +741,6 @@ function worker!(method::ExponentialRosenbrockEulerKrylovStruct,worker::Int,jobs
                     @warn "Krylov subspace has poor orthogonalisation $(norm(V' * V - I)), dimension $(KsB.m), max dimension $(KsB.maxiter), reducing time step to $dt_local"
                     continue
                 end
-
-                #=phiv!(ϕ,k,KsB,2;cache=ϕcacheB,correct=correct,errest=false) # TODO: This allocates                  
-                @. δ = S * Einv * @view(ϕ[:,2]) * k
-                @. fout = fold + δ
-                @. fout = ifelse(fout < zero(HostPrecision), zero(HostPrecision),fout)
-                =# # Not needed as no energy error est needed anymore
 
                 dt_old = dt_local
 
@@ -816,7 +818,7 @@ function worker!(method::ExponentialRosenbrockEulerKrylovStruct,worker::Int,jobs
                     # Form F
                     mul!(F,Jsparse,fold)
                     @. F += df_Inj * dtscale
-                    if norm(F) < HostPrecision(1e-30) # no change in distribution
+                    if norm(F) < HostPrecision(1e-24) # no change in distribution
                         break
                     end
                 else 
@@ -853,23 +855,6 @@ function worker!(method::ExponentialRosenbrockEulerKrylovStruct,worker::Int,jobs
                     @warn "Krylov subspace has poor orthogonalisation $norm_unscaled), reducing time step to $dt_local"
                     continue
                 end
-
-                # Compute φ functions of H
-                #=if HasInjection 
-                    if KsL.m != 1 # only do ϕv error estimate if injection is present and J has entries
-                        phiv!(ϕ,k,KsL,2;cache=ϕcacheL,correct=correct,errest=false) # TODO: This allocates
-                        @. δ = S * Einv * @view(ϕ[:,2]) * k
-                        @. fout = fold + δ
-                    else
-                        @. fout = fold + df_Inj * k * dtscale
-                    end
-                else # no injection, just linear Jacobian so use exp over phi
-                    phiv!(ϕ,k,KsL,2;cache=ϕcacheL,correct=correct,errest=false) # TODO: This allocates
-                    @. fout = S * Einv * @view(ϕ[:,1])
-                end
-                @. fout = ifelse(fout < zero(HostPrecision), zero(HostPrecision),fout)
-                
-                =# # not needed as no energy error est
 
                 dt_old = dt_local
 
@@ -929,7 +914,15 @@ function worker!(method::ExponentialRosenbrockEulerKrylovStruct,worker::Int,jobs
 
         end
 
-        put!(done, nothing) # signal that this job is done
+        catch err
+            
+            @error "Momentum update failed" worker off_space exception=(err, catch_backtrace())
+
+        finally 
+
+            put!(done, nothing) # signal that this job is done
+
+        end
 
     end
 
