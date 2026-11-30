@@ -399,12 +399,12 @@ function BinaryMonteCarlo_Debug!(OldGainWeights3,OldGainWeights4,OldLossTally,Ol
 
         # ===== Saving Unsymmetrised/Uncorrected Arrays ===== #
 
-            Zarr.write_singlechunk_fastpath!(OldGainMatrix3,OldChunkGainMatrix3Full,gain3loc)
-            Zarr.write_singlechunk_fastpath!(OldGainMatrix4,OldChunkGainMatrix4Full,gain4loc)
-            Zarr.write_singlechunk_fastpath!(OldLossMatrix,OldChunkLossMatrixFull,lossloc)
-            Zarr.write_singlechunk_fastpath!(OldGainWeights3,OldChunkGainWeights3Full,gain3loc)
-            Zarr.write_singlechunk_fastpath!(OldGainWeights4,OldChunkGainWeights4Full,gain4loc)
-            Zarr.write_singlechunk_fastpath!(OldLossTally,OldChunkLossTallyFull,lossloc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldGainMatrix3,OldChunkGainMatrix3Full,gain3loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldGainMatrix4,OldChunkGainMatrix4Full,gain4loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldLossMatrix,OldChunkLossMatrixFull,lossloc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldGainWeights3,OldChunkGainWeights3Full,gain3loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldGainWeights4,OldChunkGainWeights4Full,gain4loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldLossTally,OldChunkLossTallyFull,lossloc)
         
         # ========= Apply Symmetries ========== # 
 
