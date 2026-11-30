@@ -3,7 +3,7 @@ abstract type ImplicitSteppingMethod <: AbstractSteppingMethod end
 abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
 
 ##### FORWARD EULER ######
-    mutable struct ForwardEulerStruct{T<:AbstractFloat,VT<:AbstractVector{T},MT<:AbstractMatrix{T},MBT<:AbstractMatrix{T},MET<:AbstractMatrix{T},SMT<:AbstractSparseArray{T,<:Integer,2},BD<:Union{Vector{Int64},Nothing},FD<:Union{VT,Nothing},DFD<:Union{VT,Nothing}} <: ExplicitSteppingMethod
+    mutable struct ForwardEulerStruct{T<:AbstractFloat,VT<:AbstractVector{T},MT<:AbstractMatrix{T},MBT<:AbstractMatrix{T},SMT<:AbstractSparseArray{T,<:Integer,2},BD<:Union{Vector{Int64},Nothing},FD<:Union{VT,Nothing},DFD<:Union{VT,Nothing}} <: ExplicitSteppingMethod
 
         PhaseSpace::PhaseSpaceStruct
 
@@ -13,7 +13,7 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
         M_Bin::MBT
         Bin_Domain::BD
 
-        M_Emi::MET
+        M_Emi::Vector{SMT}      # M_Emi for each spatial point, on device and sparse
 
         F_Flux::SMT
         invAp_Flux::VT                  # inv Ap flux for time stepping
@@ -43,7 +43,18 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
         function ForwardEulerStruct(PhaseSpace::PhaseSpaceStruct,Initial::Vector{Float64},Injection::Vector{Float64},BinM::BinaryMatricesStruct,EmiM::EmissionMatricesStruct,FluxM::FluxMatricesStruct;Adaptive::Bool=false,n_cut::Float64=1e-45,DistributionDomainMask::Union{Vector{Int64},Nothing}=nothing,DeltaDistributionDomainMask::Union{Vector{Int64},Nothing}=nothing)
 
             Backend = getfield(Main,Symbol("Backend"))
-            Precision = getfield(Main,Symbol("Precision"))
+            DevicePrecision = getfield(Main,Symbol("Precision"))
+            HostPrecision = Float64
+
+            @assert DevicePrecision == Float32 || DevicePrecision == Float64 "Precision must be either Float32 or Float64"
+
+            if Backend isa CPUBackend 
+                device_array_type = Matrix{DevicePrecision}
+                device_vector_type = Vector{DevicePrecision}
+            elseif Backend isa CUDABackend
+                device_array_type = CuArray{DevicePrecision,2}
+                device_vector_type = CuArray{DevicePrecision,1}
+            end
 
             Momentum = PhaseSpace.Momentum
             Spacetime = PhaseSpace.Spacetime
@@ -55,12 +66,7 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
             pz_num_list = Momentum.pz_num_list
 
             n_space = x_num*y_num*z_num
-            n_momentum = 0
-            for i in eachindex(px_num_list)
-                n_momentum += px_num_list[i]*py_num_list[i]*pz_num_list[i]
-            end
-
-            @assert Precision == Float32 || Precision == Float64 "Precision must be either Float32 or Float64"
+            n_momentum = PhaseSpace.Grids.n_momentum
 
             Binary_Interactions = !isempty(BinM.Binary_list) && !isnothing(BinM.Domain)
             Emission_Interactions = !isempty(EmiM.Emission_list)
@@ -68,27 +74,40 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
             Bin_Domain = BinM.Domain
 
             if Binary_Interactions
-                M_Bin_Mul_Step = zeros(Backend,Precision,n_momentum,n_momentum)
+                M_Bin_Mul_Step = zeros(Backend,DevicePrecision,n_momentum,n_momentum)
                 M_Bin_Mul_Step_reshape = reshape(M_Bin_Mul_Step,n_momentum^2) # Thanks to Emma Godden for fixing a bug here
             else
-                M_Bin_Mul_Step = zeros(Backend,Precision,0,0)
+                M_Bin_Mul_Step = zeros(Backend,DevicePrecision,0,0)
                 M_Bin_Mul_Step_reshape = reshape(M_Bin_Mul_Step,0)
             end
-            df = zeros(Backend,Precision,length(Initial))
-            df_Bin = zeros(Backend,Precision,length(Initial))
-            df_Emi = zeros(Backend,Precision,length(Initial))
-            df_Flux = zeros(Backend,Precision,length(Initial))
-            df_tmp = zeros(Backend,Precision,length(Initial))
+            df = zeros(Backend,DevicePrecision,length(Initial))
+            df_Bin = zeros(Backend,DevicePrecision,length(Initial))
+            df_Emi = zeros(Backend,DevicePrecision,length(Initial))
+            df_Flux = zeros(Backend,DevicePrecision,length(Initial))
+            df_tmp = zeros(Backend,DevicePrecision,length(Initial))
 
             Vol = FluxM.Vol
 
-            f_init = convert(Vector{Precision},Initial)
+            f_init = convert(Vector{DevicePrecision},Initial)
             M_Bin = BinM.M_Bin
             M_Emi = EmiM.M_Emi
             F_Flux = FluxM.X_Flux + FluxM.P_Flux # sum of space and momentum fluxes
             invAp_Flux = 1 ./ FluxM.Ap_Flux # invert Ap Flux
-            f = convert(Vector{Precision},copy(Initial))
-            df_Inj = convert(Vector{Precision},copy(Injection))
+            f = convert(Vector{DevicePrecision},copy(Initial))
+            df_Inj = convert(Vector{DevicePrecision},copy(Injection))
+
+            # build new MEmi
+            if Backend isa CUDABackend 
+                MEmi = Vector{CuSparseMatrixCSR{DevicePrecision,Int32}}(undef,n_space)
+            elseif Backend isa CPUBackend
+                MEmi = Vector{SparseMatrixCSC{DevicePrecision,Int32}}(undef,n_space)
+            end
+            for off_space in 0:n_space-1
+                if isassigned(EmiM.M_Emi,off_space+1)
+                MEmi[off_space+1] = copy(Backend,DevicePrecision,EmiM.M_Emi[off_space+1])
+                end
+            end
+
             if Backend isa CUDABackend
                 f_init = CuArray(f_init)
                 if M_Bin isa AbstractSparseArray
@@ -96,11 +115,11 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
                 else
                     M_Bin = CuArray(M_Bin)
                 end
-                if M_Emi isa AbstractSparseArray
+                #=if M_Emi isa AbstractSparseArray
                     M_Emi = CuSparseMatrixCSC(M_Emi)
                 else
                     M_Emi = CuArray(M_Emi)
-                end
+                end=#
                 F_Flux = CuSparseMatrixCSC(F_Flux) # sum of space and momentum fluxes
                 invAp_Flux = CuArray(invAp_Flux)
                 f = CuArray(f)
@@ -108,10 +127,10 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
             end
 
             if !isnothing(DistributionDomainMask)
-                f_mask = ones(Precision,length(Initial))
+                f_mask = ones(DevicePrecision,length(Initial))
                 for off_space_idx in DistributionDomainMask
                     for species_idx in eachindex(PhaseSpace.name_list)
-                    LocationSpeciesToStateVector(f_mask,PhaseSpace,off_space_idx=off_space_idx,species_index=species_idx) .= Precision(0.0)
+                    LocationSpeciesToStateVector(f_mask,PhaseSpace,off_space_idx=off_space_idx,species_index=species_idx) .= DevicePrecision(0.0)
                     end
                 end
                 if Backend isa CUDABackend
@@ -122,10 +141,10 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
             end
 
             if !isnothing(DeltaDistributionDomainMask)
-                df_mask = ones(Precision,length(Initial))
+                df_mask = ones(DevicePrecision,length(Initial))
                 for off_space_idx in DeltaDistributionDomainMask
                     for species_idx in eachindex(PhaseSpace.name_list)
-                    LocationSpeciesToStateVector(df_mask,PhaseSpace,off_space_idx=off_space_idx,species_index=species_idx) .= Precision(0.0)
+                    LocationSpeciesToStateVector(df_mask,PhaseSpace,off_space_idx=off_space_idx,species_index=species_idx) .= DevicePrecision(0.0)
                     end
                 end
                 if Backend isa CUDABackend
@@ -137,12 +156,12 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
 
             ###### Actually Build the Struct with Concrete Types ######
 
-            self = new{Precision,typeof(f),typeof(M_Bin_Mul_Step),typeof(M_Bin),typeof(M_Emi),typeof(F_Flux),typeof(Bin_Domain),typeof(f_mask),typeof(df_mask)}()
+            self = new{DevicePrecision,typeof(f),typeof(M_Bin_Mul_Step),typeof(M_Bin),typeof(F_Flux),typeof(Bin_Domain),typeof(f_mask),typeof(df_mask)}()
 
             self.Implicit = false
             self.Adaptive = Adaptive
             self.dt0 = PhaseSpace.Spacetime.dt0
-            self.Cr = zero(Precision)
+            self.Cr = zero(DevicePrecision)
             self.n_cut = n_cut
             self.step = 0
             self.Binary_Interactions = Binary_Interactions
@@ -456,7 +475,7 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
             dE_list = PhaseSpace.Grids.dE_list
 
             n_space = x_num*y_num*z_num
-            n_momentum =PhaseSpace.Grids.n_momentum
+            n_momentum = PhaseSpace.Grids.n_momentum
             momentum_offset_species = PhaseSpace.Grids.momentum_species_offset
 
             E = zeros(HostPrecision,n_momentum)

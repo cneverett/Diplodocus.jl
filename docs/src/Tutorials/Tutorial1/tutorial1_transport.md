@@ -16,12 +16,12 @@ Before we can run any simulation we need to set some backend parameters, those b
 using Diplodocus
 
 Precision::DataType = Float32
-Backend::BackendType = CPUBackend()
+Backend::AbstractBackend = CPUBackend()
 ````
 
 ## Characteristic Scales
 
-Next we define any simulation specific scales in SI units. This will override the default scales, which are specified in ... LINK TO SCALES ...
+Next we define any simulation specific scales in SI units. This will override the default scales, which are specified in [Characteristic Scales](@ref)
 
 ````julia
 CHAR_number_density::Float64 = 1.0 # m^-3
@@ -36,28 +36,24 @@ From here on out, all values are assumed to be in term of the characteristic sca
 
 ### Spatial Grids
 
-We need to define the spatial geometry on which we are going to simulate. In this tutorial we are going to assume our spheres are homogenous in space so we only need a single spatial cell. This cell we will take as a unit cube with `Cartesian` coordinates (the `Cartesian` function be default specifies periodic boundary conditions so we don't need to worry about that here).
+There are a few things we need to define to establish the spatial geometry on which we are going to simulate. The first is the `metric` of the background spacetime, for this we shall assume flat `Minkowski()` spacetime. Next is the `coordinates` to use on this spacetime, for this we shall use `Cartesian()` coordinates. Then we need to define the `tetrad` of the local set of observers who measure the distribution function of particles, for this we shall assume a `StationaryObserverTetrad()` i.e. someone at rest with respect to the coordinate grid.
 
 ````julia
+metric::AbstractMetric = Minkowski()
+coordinates::AbstractCoordinates = Cartesian()
+tetrad::AbstractTetrad = StationaryObserverTetrad()
 space_coords::CoordinateType = Cartesian()
-
-x_up::Float64 = 0.5
-x_low::Float64 = -0.5
-x_grid::String = "u"
-x_num::Int64 = 1
-
-y_up::Float64 = 0.5
-y_low::Float64 = -0.5
-y_grid::String = "u"
-y_num::Int64 = 1
-
-z_up::Float64 = 0.5
-z_low::Float64 = -0.5
-z_grid::String = "u"
-z_num::Int64 = 1
 ````
 
-No matter the type of spatial coordinates, they are always mapped to ``x,y,z``, for other coordinate options, see [Implemented Coordinates and Forces](@ref).
+As for the coordinate grid itself, in this tutorial we are going to assume our spheres are homogenous in space so we only need a single spatial cell. This cell we will take as a unit cube centred on the origin which can be set using a `UniformGrid` (the `Cartesian` coordinate struct by default specifies periodic boundary conditions so we don't need to worry about that here):
+
+````julia
+x_grid::AbstractSpaceGrid = UniformGrid(0.5,-0.5,1)
+y_grid::AbstractSpaceGrid = UniformGrid(0.5,-0.5,1)
+z_grid::AbstractSpaceGrid = UniformGrid(0.5,-0.5,1)
+````
+
+No matter the type of spatial coordinates, they are always mapped to ``x,y,z``, for other coordinate options, see [Metrics, Coordinates, and Tetrads](@ref).
 
 ### Momentum Grids
 
@@ -65,8 +61,6 @@ Next we similarly define the momentum space grids and the list of particles to b
 
 ````julia
 name_list::Vector{String} = ["Sph",];
-
-momentum_coords = Spherical() # px = p, py = u, pz = phi
 
 px_up_list::Vector{Float64} = [4.0,]
 px_low_list::Vector{Float64} = [-5.0,]
@@ -104,7 +98,7 @@ With the phase space now set up we can define what interactions and forces take 
 
 ### Defining what Interactions to Include
 
-In our case we only have a single binary interaction to consider. For this we need to define two things: the `Binary_list`, a `Vector` of `BinaryStruct`s that define the binary interactions to include; and a `Binary_Domain` that defines where these interactions will take place.
+In our case we only have a single binary interaction to consider. For this we need to define two things: the `Binary_list`, a `Vector` of `BinaryInteraction`s that define the binary interactions to include; and a `Binary_Domain` that defines where these interactions will take place.
 
 ::: tip
 
@@ -113,17 +107,17 @@ For larger simulations with large spatial grids, you can use the `Binary_Domain`
 :::
 
 ````julia
-Binary_list::Vector{BinaryStruct} = [BinaryStruct("Sph","Sph","Sph","Sph")]
-Binary_Domain = CollisionDomain(PhaseSpace)
+Binary_list::Vector{BinaryInteraction} = [BinaryInteraction("Sph","Sph","Sph","Sph")]
+Binary_Domain = InclusiveDomainMask(PhaseSpace)
 ````
 
-Here the `CollisionDomain` is over all phase space, i.e. the single spatial cell of our simulation.
+Here the `InclusiveDomainMask` sets a mask to include all spatial cells, i.e. the single spatial cell of our simulation.
 
 Even though we don't have any forces or emissive interactions we still need to specify this by defining them as empty `Vector`s:
 
 ````julia
-Emission_list::Vector{EmiStruct} = []
-Forces_list::Vector{ForceType} = []
+Emission_list::Vector{EmissiveInteraction} = []
+Forces_list::Vector{AbstractForce} = []
 ````
 
 ### Building the Interaction and Force Matrices
@@ -133,7 +127,7 @@ Now that we hae defined what interactions and forces to include, we need to buil
 First we define the `DataDirectory` where any saved collision matrices are saved and will be loaded from.
 
 ````julia
-DataDirectory = joinpath(pwd(),"Data")
+DataDirectory = joinpath(pwd(),"Data","Tutorial1")
 ````
 
 Then we build three sets of matrices: `BinM` for the binary interactions, `EmiM` for the emissive interactions and `FluxM` for phase-space transport.
@@ -141,8 +135,8 @@ Then we build three sets of matrices: `BinM` for the binary interactions, `EmiM`
 ````julia
 BinM = BuildBinaryMatrices(PhaseSpace,Binary_list,Binary_Domain,DataDirectory;Bin_corrected=true,Bin_sparse=false)
 
-EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory;Emi_corrected=true,Emi_sparse=true); #jl
-EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory;Emi_corrected=true,Emi_sparse=true)
+EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory;Emi_corrected=true); #jl
+EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory;Emi_corrected=true)
 
 FluxM = BuildFluxMatrices(PhaseSpace,Forces_list)
 ````
@@ -161,20 +155,20 @@ If there are lots of particles involved in a simulation the binary collision mat
 With the phase space and interactions all set up, we can now define the initial and injection conditions of our simulation. To do this we first initialise two state vectors `Initial` and `Injection` using:
 
 ````julia
-Initial = Initialise_Initial_Condition(PhaseSpace)
-Injection = Initialise_Injection_Condition(PhaseSpace)
+Initial = InitialiseInitialCondition(PhaseSpace)
+Injection = InitialiseInjectionCondition(PhaseSpace)
 ````
 
-These two state vectors are currently empty, but we can use several functions to add to them a variety of initial and injection conditions ... LINK TO INIT/INJ OPTIONS ... . For this tutorial, we don't need to inject any particles, so there is nothing we need to do to `Injection`.
+These two state vectors are currently empty, but we can use several functions to add to them a variety of initial and injection conditions [Initial and Injection Conditions](@ref). For this tutorial, we don't need to inject any particles, so there is nothing we need to do to `Injection`.
 As for `Initial`, in this tutorial we will consider the spheres to be initially distributed with momenta ``p`` between ``10^{3}m_\text{Ele}c`` and ``10^{3.1}m_\text{Ele}c``, angles ``u`` between ``-1/9`` and ``1/9`` and angles ``h`` between ``0`` and ``2\pi``. Therefore initially **non-thermal and anisotropic**, but with zero bulk velocity. This population with have a number density ``n=1 \mathrm{m}^{-3}``, and can be generated using
 
 ````julia
-Initial_Constant!(Initial,PhaseSpace,"Sph",pmin=10.0,pmax=13.0,umin=-0.11,umax=0.11,hmin=0.0,hmax=2.0,num_Init=1.0)
+InitialConstant!(Initial,PhaseSpace,"Sph",pmin=10.0,pmax=13.0,umin=-0.11,umax=0.11,hmin=0.0,hmax=2.0,num_Init=1.0)
 ````
 
 ::: tip
 
-The function `Initial_Constant!` modifies `Initial` but does not reset it, therefore if you call this function multiple times or additionally call other other initial condition functions, they will all add to each other, allowing a wide range of initial conditions to be applied simultaneously.
+The function `InitialConstant!` modifies `Initial` but does not reset it, therefore if you call this function multiple times or additionally call other other initial condition functions, they will all add to each other, allowing a wide range of initial conditions to be applied simultaneously.
 
 :::
 
@@ -194,7 +188,7 @@ The time stepping is defined by two parameters: the initial timestep size `dt_in
 
 ````julia
 dt_initial::Float64 = 1.0
-t_save::Vector{Precision} = range(0.0,1e3,length=1001)
+t_save::Vector{Float64} = range(0.0,1e3,length=1001)
 ````
 
 Here the initial timestep will be `1.0` characteristic times, and the simulation will run from ``t=0.0`` to ``t=10^3`` characteristic times, saving the results every timestep (1001, steps including the ``t=0.0``).
@@ -209,7 +203,7 @@ File saving only requires us to define a `fileName` and `fileLocation` where the
 
 ````julia
 fileName = "tutorial1_output.jld2"
-fileLocation = joinpath(pwd(),"Data")
+fileLocation = joinpath(pwd(),"Data","Tutorial1")
 ````
 
 ### Actually Running the Solver

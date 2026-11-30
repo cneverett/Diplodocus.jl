@@ -27,13 +27,13 @@ function (method::ForwardEulerStruct)(t_start,t_stop,dt,Verbose::Int64)
 
     # create df_Emi due to emission terms
     if method.Emission_Interactions
-        mul!(method.df_Emi,method.M_Emi,method.f)
+        update_Emi!(method,method.f)
         @. method.df += method.df_Emi
     end
         
     # create df_Bin due to binary interactions
     if method.Binary_Interactions
-        update_Big_Bin!(method,method.f)
+        update_Bin!(method,method.f)
         @. method.df += method.df_Bin
     end
 
@@ -156,7 +156,8 @@ function (method::ForwardEulerStruct)(t_start,t_stop,dt,Verbose::Int64)
     end
     end=#
 
-    adaptive_factor = 1.0  # TODO: this prevents adaption
+    #adaptive_factor = 1.0  # TODO: this prevents adaption
+    adaptive_factor = clamp(adaptive_factor,0.5,2.0)
 
     # apply adaptive factor and update scaling
     dt = dt * adaptive_factor
@@ -222,7 +223,31 @@ function (method::ForwardEulerStruct)(t_start,t_stop,dt,Verbose::Int64)
 
 end
 
-function update_Big_Bin!(method::ExplicitSteppingMethod,f::AbstractVector)
+function update_Emi!(method::ExplicitSteppingMethod,f::AbstractVector)
+    
+    n_momentum=size(method.M_Bin,2)
+
+    for off_space in method.ActiveDomain
+        if isassigned(method.M_Emi,off_space+1)
+
+            M_Emi = method.M_Emi[off_space+1]
+
+            start_idx = n_momentum*off_space+1
+            end_idx = n_momentum*(off_space+1)
+
+            fView = @view(f[start_idx:end_idx])
+
+            df_EmiView = @view method.df_Emi[start_idx:end_idx]
+            mul!(df_EmiView,M_Emi,fView) 
+        end
+
+    end
+
+    return nothing
+
+end
+
+function update_Bin!(method::ExplicitSteppingMethod,f::AbstractVector)
     
     n_momentum=size(method.M_Bin,2)
 
