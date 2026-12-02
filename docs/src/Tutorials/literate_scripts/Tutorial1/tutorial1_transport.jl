@@ -20,7 +20,7 @@ Backend::AbstractBackend = CPUBackend()
 CHAR_number_density::Float64 = 1.0 # m^-3
 CHAR_time = 1.0 / DiplodocusTransport.CONST_σT / DiplodocusTransport.CONST_c / CHAR_number_density # s
 
-# Here we have defined the characteristic number density to be to ``n=1 \mathrm{m}^{-3}``. We then set the characteristic time to be ``t=1/(n*σT*c)`` where ``σT`` is the Thompson scattering cross section (i.e. the cross section used for the elastic scattering of hard spheres), and ``c`` is the speed of light. As we are going to be examining the relativistic collisions of these spheres, this time corresponds to the characteristic scattering time.
+# Here we have defined the characteristic number density to be to ``n=1 \mathrm{m}^{-3}``. We then set the characteristic time to be ``t=1/(n*σ_T*c)`` where ``σ_T`` is the Thompson scattering cross section (i.e. the cross section used for the elastic scattering of hard spheres), and ``c`` is the speed of light. As we are going to be examining the relativistic collisions of these spheres, this time corresponds to the characteristic scattering time.
 #
 # From here on out, all values are assumed to be in term of the characteristic scales of the system.
 #

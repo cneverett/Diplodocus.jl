@@ -31,7 +31,7 @@ Here we have defined the characteristic length to be the radius of our spherical
 
 ::: tip
 
-The characteristic speed is always taken to be the speed of light, so the characteristic time for this simulation is then defined as ``t=CHAR_length/CONST_c`` where ``CONST_c`` is the speed of light in SI units.
+The characteristic speed is always taken to be the speed of light, so the characteristic time for this simulation is then defined as ``t=CHAR_{length}/CONST_c`` where ``CONST_c`` is the speed of light in SI units.
 
 :::
 
