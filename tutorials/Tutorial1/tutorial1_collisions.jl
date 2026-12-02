@@ -22,7 +22,7 @@ numThreads = Threads.nthreads()
 
 scale = 0.0:0.1:0.2
 
-fileLocation = joinpath(pwd(),"Data")
+fileLocation = joinpath(pwd(),"Data","Tutorial1")
 
 (Setup,fileName) = UserBinaryParameters()
 

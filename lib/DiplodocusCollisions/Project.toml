@@ -1,6 +1,6 @@
 name = "DiplodocusCollisions"
 uuid = "32d0d58a-4da0-4f8e-8b7e-c2816ac6e5cb"
-version = "1.0.0"
+version = "1.0.1"
 authors = ["Christopher Everett"]
 
 [deps]

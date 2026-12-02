@@ -9,13 +9,12 @@ Loads all the data stored in `fileName` stored at `fileLocation`. If `corrected`
 ```
 Returns a tuple of the data stored in the file. The fields are as follows:
 - `Parameters` : A tuple of the parameters used in the evaluation.
-- `GainTally3` : A 8D matrix of tallies of the number of emission spectrum values sampled for 12->34 interaction.
-- `GainTally4` : A 8D matrix of tallies of the number of emission spectrum values sampled for 12->43 interaction.
+- `GainWeights3` : A 8D matrix of weights of the number of emission spectrum values sampled for 12->34 interaction.
+- `GainWeights4` : A 8D matrix of weights of the number of emission spectrum values sampled for 12->43 interaction.
 - `LossTally` : A 6D matrix of tallies of the number of absorption spectrum values sampled.
 - `GainMatrix3` : A 9D matrix of the emission spectrum for 12->34 interaction.
 - `GainMatrix4` : A 9D matrix of the emission spectrum for 12->43 interaction.
-- `LossMatrix1` : A 6D matrix of the absorption spectrum for 12->34 interaction.
-- `LossMatrix2` : A 6D matrix of the absorption spectrum for 21->34 interaction i.e. by permutation of GainMatrix1 and correct application of phase space factors if species 1 != species 2.
+- `LossMatrix` : A 6D matrix of the absorption spectrum for 12->34 interaction.
 """
 function BinaryFileLoad_All(fileLocation::String,fileName::String;corrected::Bool=false)
         
@@ -24,17 +23,14 @@ function BinaryFileLoad_All(fileLocation::String,fileName::String;corrected::Boo
 
     if fileExist
         f = zopen(filePath,"r");
-        Parameters = f["Parameters"]
         if corrected
             GainMatrix3 = f["CorrectedGainMatrix3"];
             GainMatrix4 = f["CorrectedGainMatrix4"];
-            LossMatrix1 = f["CorrectedLossMatrix1"];
-            LossMatrix2 = f["CorrectedLossMatrix2"];
+            LossMatrix = f["CorrectedLossMatrix"];
         else
             GainMatrix3 = f["GainMatrix3"];
             GainMatrix4 = f["GainMatrix4"];
-            LossMatrix1 = f["LossMatrix1"];
-            LossMatrix2 = f["LossMatrix2"]; 
+            LossMatrix = f["LossMatrix"];
         end
         GainWeights3 = f["GainWeights3"];
         GainWeights4 = f["GainWeights4"];

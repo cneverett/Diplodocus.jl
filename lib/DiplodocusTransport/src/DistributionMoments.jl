@@ -292,4 +292,66 @@ function ScalarTemperature(p::T,n::T) where T
 
 end
 
+function Compactness(state::AbstractVector{T},PhaseSpace::PhaseSpaceStruct,species::S;x_idx::Int64=1,y_idx::Int64=1,z_idx::Int64=1) where T<:AbstractFloat where S<:Union{String,Int64}
 
+    @assert PhaseSpace.Spacetime.coordinates isa Spherical "Compactness only defined for spherical coordinates."
+    @assert length(PhaseSpace.Grids.xr) == 2 "Compactness only defined for a single spherical zone"
+    if typeof(species) == Int64
+        species_index = species
+    else
+        name_list = PhaseSpace.name_list
+        species_index = findfirst(==(species),name_list)
+    end
+
+    f1D = copy(LocationSpeciesToStateVector(state,PhaseSpace,species_index=species_index,x_idx=x_idx,y_idx=y_idx,z_idx=z_idx))
+
+    m = PhaseSpace.Grids.mass_list[species_index]
+    p_num = PhaseSpace.Momentum.px_num_list[species_index]
+    u_num = PhaseSpace.Momentum.py_num_list[species_index]
+    h_num = PhaseSpace.Momentum.pz_num_list[species_index]
+    pr = PhaseSpace.Grids.pxr_list[species_index]
+    ur = PhaseSpace.Grids.pyr_list[species_index]
+    hr = PhaseSpace.Grids.pzr_list[species_index]
+    dp = PhaseSpace.Grids.dpx_list[species_index]
+    du = PhaseSpace.Grids.dpy_list[species_index]
+    dh = PhaseSpace.Grids.dpz_list[species_index]
+    mp = PhaseSpace.Grids.mpx_list[species_index]
+    CHAR_number_density = PhaseSpace.Characteristic.CHAR_number_density
+    CHAR_length = PhaseSpace.Characteristic.CHAR_length
+    CHAR_time = PhaseSpace.Characteristic.CHAR_time
+
+    R = CHAR_length * (PhaseSpace.Grids.xr[2] - PhaseSpace.Grids.xr[1])
+    σT = CONST_σT 
+    mEle = CONST_mEle
+    c = CONST_c 
+
+    f3D = T.(reshape(f1D,(p_num,u_num,h_num)))
+
+    compactness = 0.0
+    #=
+        Eq. 9 of https://iopscience.iop.org/article/10.3847/1538-4365/ae1d5f/pdf defines compactness as:
+        compactness = σTR^2/3c * ∫dγ(γ-1)Q(γ)
+        using γ=p^0/m and dp^0=p/p^0 dp and Q(γ) = ∂f(p,u,h)/∂t this can be rewritten as: 
+        compactness = σTR^2/(3cm^2*4pi) * ∫dp du dh f(p,u,h) (p^0 - m) p/p^0 
+    =#
+
+    for p in 1:p_num, u in 1:u_num, h in 1:h_num
+        p0 = pr[p]
+        p1 = pr[p+1]
+        compactness += f3D[p,u,h] * ((1/2) * (-p0^2 + p1^2 - 2*m*(-sqrt(p0^2+m^2)+sqrt(p1^2+m^2)))) * du[u] * dh[h]
+    end
+
+    compactness *= R^2 * σT * CHAR_number_density 
+    compactness /= 3 * c * CHAR_time * m^2 * 4 * pi
+
+    return compactness
+
+end
+
+#=
+    for p in 1:p_num, u in 1:u_num, h in 1:h_num
+        compactness += f3D[p,u,h] * mEle * c * (sqrt(mp[p]^2 + m^2) - m^2) * dp[p] * du[u] * dh[h]
+    end
+
+    compactness *= 4pi * R^2 * σT / (m*mEle * c^3) * CHAR_number_density
+=#

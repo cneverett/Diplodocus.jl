@@ -179,11 +179,11 @@ function MomentumDistributionPlot0D(type::Static,PhaseSpace::PhaseSpaceStruct,so
     if thermal
 
         # expected thermal spectrum based on final time step
-        Nᵃ = DiplodocusTransport.FourFlow(sol.f[end],PhaseSpace,species_index;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx)
+        Nᵃ = Float64.(DiplodocusTransport.FourFlow(sol.f[end],PhaseSpace,species_index;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx))
         Uₐ = [-1.0,0.0,0.0,0.0] # static observer
         num = DiplodocusTransport.ScalarNumberDensity(Nᵃ,Uₐ)
         Δab = DiplodocusTransport.ProjectionTensor(Uₐ)
-        Tᵃᵇ = DiplodocusTransport.StressEnergyTensor(sol.f[end],PhaseSpace,species_index;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx)
+        Tᵃᵇ = Float64.(DiplodocusTransport.StressEnergyTensor(sol.f[end],PhaseSpace,species_index;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx))
         Pressure = DiplodocusTransport.ScalarPressure(Tᵃᵇ,Δab)
         Temperature = DiplodocusTransport.ScalarTemperature(Pressure,num)
 
@@ -394,11 +394,11 @@ function MomentumDistributionPlot0D(type::Animated,PhaseSpace::PhaseSpaceStruct,
     if thermal
 
         # expected thermal spectrum based on final time step
-        Nᵃ = DiplodocusTransport.FourFlow(sol.f[end],PhaseSpace,species_index;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx)
+        Nᵃ = Float64.(DiplodocusTransport.FourFlow(sol.f[end],PhaseSpace,species_index;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx))
         Uₐ = [-1.0,0.0,0.0,0.0] # static observer
         num = DiplodocusTransport.ScalarNumberDensity(Nᵃ,Uₐ)
         Δab = DiplodocusTransport.ProjectionTensor(Uₐ)
-        Tᵃᵇ = DiplodocusTransport.StressEnergyTensor(sol.f[end],PhaseSpace,species_index;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx)
+        Tᵃᵇ = Float64.(DiplodocusTransport.StressEnergyTensor(sol.f[end],PhaseSpace,species_index;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx))
         Pressure = DiplodocusTransport.ScalarPressure(Tᵃᵇ,Δab)
         Temperature = DiplodocusTransport.ScalarTemperature(Pressure,num)
 

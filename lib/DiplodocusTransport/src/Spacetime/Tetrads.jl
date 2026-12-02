@@ -513,7 +513,7 @@ CoordinateFluxSpaceDIntegrand!(txyz,D,metric::AbstractMetric,coordinates::Abstra
             γ = sqrt(B^2/(B^2 - E^2))
             v = E/B
             ϕdivpi = ϕ/π
-            sϕ,cϕ = sincospo(ϕdivpi)
+            sϕ,cϕ = sincospi(ϕdivpi)
             # T components T^α = g^αβT_β = (γ, -γE/Bcosϕ, +γE/Bsinϕ/ρ, 0)
             e[1,1] = γ
             e[1,2] = -γ*v*cϕ
@@ -542,7 +542,7 @@ CoordinateFluxSpaceDIntegrand!(txyz,D,metric::AbstractMetric,coordinates::Abstra
             γ = sqrt(B^2/(B^2 - E^2))
             v = E/B
             ϕdivpi = ϕ/π
-            sϕ,cϕ = sincospo(ϕdivpi)
+            sϕ,cϕ = sincospi(ϕdivpi)
             # T components -T_α = (γ, γE/Bcosϕ, -γρE/Bsinϕ, 0)
             inve[1,1] = γ
             inve[2,1] = γ*v*cϕ
@@ -579,7 +579,7 @@ CoordinateFluxSpaceDIntegrand!(txyz,D,metric::AbstractMetric,coordinates::Abstra
             γ = sqrt(B^2/(B^2 - E^2))
             v = E/B
             ϕdivpi = ϕ/π
-            sϕ,cϕ = sincospo(ϕdivpi)
+            sϕ,cϕ = sincospi(ϕdivpi)
             B[1] = -γ*v*cϕ*ρ
             B[2] = γ*cϕ*ρ
             B[3] = sϕ*ρ
@@ -592,7 +592,7 @@ CoordinateFluxSpaceDIntegrand!(txyz,D,metric::AbstractMetric,coordinates::Abstra
             γ = sqrt(B^2/(B^2 - E^2))
             v = E/B
             ϕdivpi = ϕ/π
-            sϕ,cϕ = sincospo(ϕdivpi)
+            sϕ,cϕ = sincospi(ϕdivpi)
             C[1] = γ*v*sϕ
             C[2] = -γ*sϕ
             C[3] = cϕ
@@ -600,6 +600,165 @@ CoordinateFluxSpaceDIntegrand!(txyz,D,metric::AbstractMetric,coordinates::Abstra
         @inline function CoordinateFluxSpaceDIntegrand!(txyz::MVector{4,T},D::MVector{4,T},::Minkowski,::Cylindrical,tetrad::UniformElectromagneticFieldTetrad) where T 
             ρ = txyz[2]
             D[4] = ρ
+        end
+
+    # ============ Minkowski Spherical ========== #
+        @inline function TetradComponents!(pos::MVector{4,T},e::MMatrix{4,4,T,16},::Minkowski,::Spherical,tetrad::UniformElectromagneticFieldTetrad) where T
+
+            r = pos[1]
+            θ = pos[2]
+            φ = pos[3]
+            # B field in z direction, E field in y direction
+            B = tetrad.B0
+            E = tetrad.E0
+            #=     Y = dy = sinθsinφ dr + rcosθsinφ dθ + rsinθcosφ dφ 
+                   Z = dz = cosθ dr - rsinθ dθ      
+                   n = -dt      
+                   U_perp = (E/B)dx = (E/B)(sinθcosφ dr + rcosθcosφ dθ - rsinθsinφ dφ)    
+                   T = γ(n-U_perp) = γ(-dt - (E/B)dx) = γ(-dt - (E/B)(sinθcosφ dr + rcosθcosφ dθ - rsinθsinφ dφ)) 
+                   X = *(T∧Y∧Z) = γ(E/B)dt + γdx = γ(E/B)dt + γ(sinθcosφ dr + rcosθcosφ dθ - rsinθsinφ dφ) 
+            =#
+            γ = sqrt(B^2/(B^2 - E^2))
+            v = E/B
+            φdivpi = φ/π
+            θdivpi = θ/π
+            sφ,cφ = sincospi(φdivpi)
+            sθ,cθ = sincospi(θdivpi)
+            # T components T^α = g^αβT_β = (γ, -γE/Bsinθcosφ, -γE/Bcosθcosφ/r, +γE/Bsinφ/r)
+            e[1,1] = γ
+            e[1,2] = -γ*v*sθ*cφ
+            e[1,3] = -γ*v*cθ*cφ/r 
+            e[1,4] = γ*v*sφ/r
+            # X components X^α = g^αβX_β (-γE/B, γsinθcosφ, γcosθcosφ/r, -γsinφ/r)
+            e[2,1] = -γ*v
+            e[2,2] = γ*sθ*cφ
+            e[2,3] = γ*cθ*cφ/r
+            e[2,4] = -γ*sφ/r
+            # Y components Y^α = g^αβY_β (0, sinθsinφ, cosθsinφ/r, cosφ/r)
+            e[3,2] = sθ*sφ
+            e[3,3] = cθ*cφ/r
+            e[3,4] = cφ/r
+            # Z components Z^α = g^αβZ_β = (0, cosθ, -sinθ/r, 0)
+            e[4,2] = cθ
+            e[4,3] = -sθ/r
+
+        return nothing
+
+        end
+        @inline function InverseTetradComponents!(pos::MVector{4,T},inve::MMatrix{4,4,T,16},::Minkowski,::Spherical,tetrad::UniformElectromagneticFieldTetrad) where T
+
+            r = pos[1]
+            θ = pos[2]
+            φ = pos[3]
+            # B field in z direction, E field in y direction
+            B = tetrad.B0
+            E = tetrad.E0
+            #=     Y = dy = sinθsinφ dr + rcosθsinφ dθ + rsinθcosφ dφ 
+                   Z = dz = cosθ dr - rsinθ dθ      
+                   n = -dt      
+                   U_perp = (E/B)dx = (E/B)(sinθcosφ dr + rcosθcosφ dθ - rsinθsinφ dφ)    
+                   T = γ(n-U_perp) = γ(-dt - (E/B)dx) = γ(-dt - (E/B)(sinθcosφ dr + rcosθcosφ dθ - rsinθsinφ dφ)) 
+                   X = *(T∧Y∧Z) = γ(E/B)dt + γdx = γ(E/B)dt + γ(sinθcosφ dr + rcosθcosφ dθ - rsinθsinφ dφ) 
+            =#
+            γ = sqrt(B^2/(B^2 - E^2))
+            v = E/B
+            φdivpi = φ/π
+            θdivpi = θ/π
+            sφ,cφ = sincospi(φdivpi)
+            sθ,cθ = sincospi(θdivpi)
+            # T components -T_α = (γ, γE/Bsinθcosφ, γE/B rcosθcosφ, -γE/B rsinθsinφ)
+            inve[1,1] = γ
+            inve[2,1] = γ*v*sθ*cφ
+            inve[3,1] = γ*v*r*cθ*cφ
+            inve[4,1] = -γ*v*r*sθ*sφ
+            # X components X_α = (γE/B, γsinθcosφ, γ rcosθcosφ, -γ rsinθsinφ)
+            inve[1,2] = γ*v
+            inve[2,2] = γ*sθ*cφ
+            inve[3,2] = γ*r*cθ*cφ
+            inve[4,2] = -γ*r*sθ*sφ
+            # Y components Y_α = (0, sinθsinφ, rcosθsinφ, rsinθcosφ)
+            inve[2,3] = sθ*sφ
+            inve[3,3] = r*cθ*sφ
+            inve[4,3] = r*sθ*cφ
+            # Z components Z_α = (0, cosθ, -rsinθ, 0)
+            inve[3,4] = cθ
+            inve[4,4] = -r*sθ
+
+            return nothing
+
+        end
+        @inline function CoordinateFluxSpaceAIntegrand!(xyzt::MVector{4,T},A::MVector{4,T},::Minkowski,::Spherical,tetrad::UniformElectromagneticFieldTetrad) where T 
+
+            r = xyzt[1]
+            θ = xyzt[2]
+            φ = xyzt[3]
+            B = tetrad.B0
+            E = tetrad.E0
+            γ = sqrt(B^2/(B^2 - E^2))
+            v = E/B
+            φdivpi = φ/π
+            θdivpi = θ/π
+            sφ,cφ = sincospi(φdivpi)
+            sθ,cθ = sincospi(θdivpi)
+
+            A[1] = γ*r^2*sθ
+            A[2] = -γ*v*r^2*sθ
+
+        end
+        @inline function CoordinateFluxSpaceBIntegrand!(yztx::MVector{4,T},B::MVector{4,T},::Minkowski,::Spherical,tetrad::UniformElectromagneticFieldTetrad) where T 
+
+            r = yztx[4]
+            θ = yztx[1]
+            φ = yztx[2]
+            Bf = tetrad.B0
+            E = tetrad.E0
+            γ = sqrt(Bf^2/(Bf^2 - E^2))
+            v = E/Bf
+            φdivpi = φ/π
+            θdivpi = θ/π
+            sφ,cφ = sincospi(φdivpi)
+            sθ,cθ = sincospi(θdivpi)
+
+            B[1] = -γ*v*sθ*cφ*r^2*sθ
+            B[2] = γ*sθ*cφ * r^2*sθ
+            B[3] = sθ*sφ * r^2*sθ
+            B[4] = cθ * r^2*sθ
+
+        end
+        @inline function CoordinateFluxSpaceCIntegrand!(ztxy::MVector{4,T},C::MVector{4,T},::Minkowski,::Spherical,tetrad::UniformElectromagneticFieldTetrad) where T 
+            r = ztxy[3]
+            θ = ztxy[4]
+            φ = ztxy[1]
+            B = tetrad.B0
+            E = tetrad.E0
+            γ = sqrt(B^2/(B^2 - E^2))
+            v = E/B
+            φdivpi = φ/π
+            θdivpi = θ/π
+            sφ,cφ = sincospi(φdivpi)
+            sθ,cθ = sincospi(θdivpi)
+            C[1] = -γ*v*cθ*cφ * r*sθ
+            C[2] = γ*cθ*cφ * r*sθ
+            C[3] = cθ*cφ * r*sθ
+            C[4] = -sθ * r*sθ
+
+        end
+        @inline function CoordinateFluxSpaceDIntegrand!(txyz::MVector{4,T},D::MVector{4,T},::Minkowski,::Spherical,tetrad::UniformElectromagneticFieldTetrad) where T 
+            r = txyz[2]
+            θ = txyz[3]
+            φ = txyz[4]
+            B = tetrad.B0
+            E = tetrad.E0
+            γ = sqrt(B^2/(B^2 - E^2))
+            v = E/B
+            φdivpi = φ/π
+            θdivpi = θ/π
+            sφ,cφ = sincospi(φdivpi)
+            sθ,cθ = sincospi(θdivpi)
+            D[1] = γ*v*sφ * r*sθ
+            D[2] = -γ*sφ * r*sθ
+            D[3] = cφ * r*sθ
+
         end
 
 #=============== ParabolicForceFreeField ================#

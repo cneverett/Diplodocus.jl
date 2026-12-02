@@ -51,5 +51,8 @@ module DiplodocusCollisions
         include("Emission/EmissionMonteCarlo_Debug.jl")
         include("Emission/EmissionDataReading.jl")
 
+    # legacy JLD2 to Zarr conversion 
+        include("Binary/LegacyJLD2_to_Zarr.jl")
+
 end
 
