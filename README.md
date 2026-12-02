@@ -21,6 +21,6 @@
 
 It contains three sub-packages: *DiplodocusCollisions.jl* generates collision arrays via Monte-Carlo integration that describe discrete particle interactions; these pre-computable arrays are then fed into *DiplodocusTransport.jl*, where advection terms are added and the evolution of particle distribution function can be simulated; results of these simulations can then be plotted using function from *DiplodocusPlots.jl*.
 
-Documentation, installation instructions and tutorials can be found [here](https://cneverett.github.io/Diplodocus.jl/). 
+Documentation, installation instructions and tutorials can be found [here](https://cneverett.github.io/Diplodocus.jl/dev/). 
 
 This framework is being published as the DIPLODOCUS series of papers, the first two covering the theoretical background, numerical implementation, and demonstration its capability via test cases relevant to micro-physical problems, can be found at [Paper I](https://doi.org/10.48550/arXiv.2508.13296) and [Paper II](https://doi.org/10.48550/arXiv.2510.12505).

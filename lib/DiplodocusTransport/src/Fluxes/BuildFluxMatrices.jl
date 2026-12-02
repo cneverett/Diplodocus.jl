@@ -525,7 +525,7 @@ function AssignFlux!(PhaseSpace::PhaseSpaceStruct,flux::String,Flux_I::Vector{In
         push!(Flux_J,b)
         push!(Flux_V,convert(T,(Flux_plus * h_plus_left) / Norm))
         #I_Flux[a,b] += convert(T,(I_plus * h_plus_left) / Mom_Norm) 
-    elseif BCp isa Open # b=bp
+    elseif BCp isa Open || BCp isa Escape # b=bp
         push!(Flux_I,a)
         push!(Flux_J,b)
         push!(Flux_V,convert(T,(Flux_plus * h_plus_left) / Norm))
@@ -1100,6 +1100,26 @@ function FillSpaceFlux!(PhaseSpace::PhaseSpaceStruct,B_Flux_I::Vector{Int32},B_F
                     D_plus += CFSpaceDPlus[a] * CFMomentumVector[a]
                     D_minus -= CFSpaceDMinus[a] * CFMomentumVector[a]
 
+                end
+
+                if BC_xp isa Escape 
+                    @assert coordinates isa Spherical "Escape BC not defined for these coordinates $(coordinates)"
+                    #= 
+                        Ignore angular dependence and use only particles momentum magnitude to evaluate flux through boundary and use only the average velocity <v> = ∫p/p0 dpdudh / ∫ dpdudh = 4pi*(sqrt(m^2 + p0^2) + sqrt(m^2 + p1^2)) / momentum normalisation (included later) to evaluate flux through boundary
+
+                        A_Flux = 4piR^3/3
+                        Want B_Flux/A_Flux = 4c<β>/3R (average time for particles to leave if uniformly distributed and isotropic in direction is 3R/4<v>) so B_Flux needs to equal to piR^2c<β> = piR^2c * 4pi*(sqrt(m^2 + p0^2) + sqrt(m^2 + p1^2)) (not including dpdudh momentum normalisation that is applied later)
+                    =#
+                    m = Grids.mass_list[name]
+                    p0 = Grids.pxr_list[name][px]
+                    p1 = Grids.pxr_list[name][px+1]
+                    R = Grids.xr[x+1] # assumes xr[1] = 0 i.e. origin of sphere
+                    B_plus = pi * R^2 * 4pi*(-sqrt(m^2 + p0^2) + sqrt(m^2 + p1^2)) 
+                    B_minus = 0.0
+                    C_plus = 0.0
+                    C_minus = 0.0
+                    D_plus = 0.0
+                    D_minus = 0.0
                 end
 
                 B_plus *= non_dimensional_factor
