@@ -14,7 +14,7 @@ This process is required whenever you want to include a *binary interaction* in 
 
 ## Particle Names
 
-For Compton scattering, we are considering an incoming electron and photon scattering to produce a scattered electron and scattered photon. In Diplodocus, each particle species is designated a unique three letter `string` to identify it. These unique identifiers are then used internally to define the properties of the particles (please refer to [Particles, Grids and Units](@ref) for more details). In binary interactions ``12\rightarrow34``, we follow the convention that the pairs of names (12) and (34) should be in alphabetical order. Therefore for the Compton scattering between electrons and photons is declared as (see [Implemented Collisions](@ref)):
+For Compton scattering, we are considering an incoming electron and photon scattering to produce a scattered electron and scattered photon. In Diplodocus, each particle species is designated a unique three letter `string` to identify it. These unique identifiers are then used internally to define the properties of the particles (please refer to [Particles, Grids, and Units](@ref) for more details). In binary interactions ``12\rightarrow34``, we follow the convention that the pairs of names (12) and (34) should be in alphabetical order. Therefore for the Compton scattering between electrons and photons is declared as (see [Implemented Collisions](@ref)):
 
 ````julia
 using Diplodocus
@@ -27,7 +27,7 @@ name4 = "Pho"
 
 ## Momentum Space Grids
 
-Next is to define how momentum space is to be discretised for each particle species. This includes the upper and lower bounds of momentum magnitude ``p``, upper and lower bounds for polar angle cosine ``u`` and azimuthal angle ``h`` are not required as they are assume to be bounded by ``[-1,1]`` and ``[0, 2\pi]``), grid types (see [Particles, Grids and Units](@ref)) and the number of grid bins. These must be of the format `p_low_name`, `p_low_name`, `p_grid_name`, `p_num_name`, `u_grid_name`, `u_num_name`, `h_grid_name` and  `h_num_name` where `name` is the abbreviated three letter name of the particle species.
+Next is to define how momentum space is to be discretised for each particle species. This includes the upper and lower bounds of momentum magnitude ``p``, upper and lower bounds for polar angle cosine ``u`` and azimuthal angle ``h`` are not required as they are assume to be bounded by ``[-1,1]`` and ``[0, 2\pi]``, grid types (see [Particles, Grids, and Units](@ref)) and the number of grid bins. These must be of the format `p_low_name`, `p_low_name`, `p_grid_name`, `p_num_name`, `u_grid_name`, `u_num_name`, `h_grid_name` and  `h_num_name` where `name` is the abbreviated three letter name of the particle species.
 
 For this tutorial we use a generous range of momenta with a few decades of momentum above and below the expected electron/photon momenta. The upper bound in momenta for both electrons and photons will be ``10^{4}m_\text{Ele}c``, with the lower bound for electrons being ``10^{-5}m_\text{Ele}c`` and ``10^{-18}m_\text{Ele}c`` for photons. We will a logarithmic (base 10) grid with 16 bins per decade for both electron and photon momenta and assume isotropy so we only include 1 bin in both ``u`` and ``\phi`` (`h`).
 

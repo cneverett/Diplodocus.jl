@@ -19,7 +19,7 @@ Precision::DataType = Float32
 Backend::AbstractBackend = CPUBackend()
 ````
 
-## Characteristic Scales
+## Setting Characteristic Scales
 
 Next we define any simulation specific scales in SI units. This will override the default scales, which are specified in [Characteristic Scales](@ref)
 
@@ -161,7 +161,7 @@ If there are lots of particles involved in a simulation the binary collision mat
 
 :::
 
-## Initial and Injection Conditions
+## Setting the Initial and Injection Conditions
 
 With the phase space and interactions all set up, we can now define the initial and injection conditions of our simulation. To do this we first initialise two state vectors `Initial` and `Injection` using:
 
