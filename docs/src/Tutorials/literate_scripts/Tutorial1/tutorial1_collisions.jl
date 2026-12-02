@@ -10,7 +10,7 @@
 #
 # ## Particle Names
 #
-# First thing is to select the names of the four particles involved in the binary interaction ``12\rightarrow34``. In Diplodocus, each particle species is designated a unique three letter `string` to identify it. These unique identifiers are then used internally to define the properties of the particles (please refer to [Particles, Grids and Units](@ref) for more details). In binary interactions, we follow the convention that the pairs of names (12) and (34) should be in alphabetical order. Therefore for the interaction between hard spheres the names are declared as:
+# First thing is to select the names of the four particles involved in the binary interaction ``12\rightarrow34``. In Diplodocus, each particle species is designated a unique three letter `string` to identify it. These unique identifiers are then used internally to define the properties of the particles (please refer to [Particles, Grids, and Units](@ref) for more details). In binary interactions, we follow the convention that the pairs of names (12) and (34) should be in alphabetical order. Therefore for the interaction between hard spheres the names are declared as:
 
 using Diplodocus
 
@@ -21,7 +21,7 @@ name4 = "Sph"
 
 # ## Momentum Space Grids
 # 
-# Next is to define how momentum space is to be discretised for each particle species. Given that spheres are the only species here, we only need to define the discretisation for them, this includes the upper and lower bounds of momentum magnitude ``p`` (upper and lower bounds for polar angle cosine ``u`` and azimuthal angle ``h`` are not required as they are assume to be bounded by ``[-1,1]`` and ``[0, 2\pi]``), grid types (see [Particles, Grids and Units](@ref)) and the number of grid bins. These must be of the format `p_low_name`, `p_low_name`, `p_grid_name`, `p_num_name`, `u_grid_name`, `u_num_name`, `h_grid_name` and  `h_num_name` where `name` is the abbreviated three letter name of the particle species.
+# Next is to define how momentum space is to be discretised for each particle species. Given that spheres are the only species here, we only need to define the discretisation for them, this includes the upper and lower bounds of momentum magnitude ``p`` (upper and lower bounds for polar angle cosine ``u`` and azimuthal angle ``h`` are not required as they are assume to be bounded by ``[-1,1]`` and ``[0, 2\pi]``), grid types (see [Particles, Grids, and Units](@ref)) and the number of grid bins. These must be of the format `p_low_name`, `p_low_name`, `p_grid_name`, `p_num_name`, `u_grid_name`, `u_num_name`, `h_grid_name` and  `h_num_name` where `name` is the abbreviated three letter name of the particle species.
 # 
 # For this tutorial we will select the momenta ``p`` ranges from ``10^{-5}m_\text{Ele}c`` to ``10^{4}m_\text{Ele}c`` consisting of 72 bins, 9 uniformly sized bins in polar angle cosine and 1 uniformly sized bin in azimuthal angle (i.e. axisymmetric).
 
@@ -68,9 +68,9 @@ scale = 0.0:0.1:0.2
 
 # ## Where to Save the Collision Matrices
 #
-# We now need to define where to store the generated collision matrices. This can be defined by specifying `fileLocation` as the path to the desired folder. If left unspecified, this location will default to `joinpath(pwd(),"Data")` i.e. a folder named `Data` found in the current directory. If the specified `fileLocation` does not exist, it will be created when this script is run.
+# We now need to define where to store the generated collision matrices. This can be defined by specifying `fileLocation` as the path to the desired folder. If left unspecified, this location will default to `joinpath(pwd(),"Data")` i.e. a folder named `Data/Tutorial1` found in the current directory. If the specified `fileLocation` does not exist, it will be created when this script is run.
 
-fileLocation = joinpath(pwd(),"Data")
+fileLocation = joinpath(pwd(),"Data","Tutorial1")
 
 # ## Final Setup and Running
 # 

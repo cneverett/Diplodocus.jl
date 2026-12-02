@@ -69,18 +69,18 @@ function IsThermalAndIsotropicPlot0D(type::Static,PhaseSpace::PhaseSpaceStruct,s
         for i in eachindex(sol.t)
 
             f = copy(LocationSpeciesToStateVector(sol.f[i],PhaseSpace,species_index=j,x_idx=x_idx,y_idx=y_idx,z_idx=z_idx))
-            Nᵃ = FourFlow(sol.f[i],PhaseSpace,j;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx)
+            Nᵃ = Float64.(FourFlow(sol.f[i],PhaseSpace,j;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx))
             Uₐ = [-1.0,0.0,0.0,0.0] # static observer
             num = ScalarNumberDensity(Nᵃ,Uₐ)
             Δab = ProjectionTensor(Uₐ)
-            Tᵃᵇ = StressEnergyTensor(sol.f[i],PhaseSpace,j;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx)
+            Tᵃᵇ = Float64.(StressEnergyTensor(sol.f[i],PhaseSpace,j;x_idx=x_idx,y_idx=y_idx,z_idx=z_idx))
             Pressure = ScalarPressure(Tᵃᵇ,Δab)
             Temperature = ScalarTemperature(Pressure,num)
 
             if mass_list[j] != 0.0
-                Ther = MaxwellJuttner_Distribution(PhaseSpace,name_list[j],Temperature;n=num)
+                Ther = DiplodocusTransport.MaxwellJuttner_Distribution(PhaseSpace,name_list[j],Temperature;n=num)
             else
-                Ther = BlackBody_Distribution(PhaseSpace,name_list[j],Temperature;n=num)
+                Ther = DiplodocusTransport.BlackBody_Distribution(PhaseSpace,name_list[j],Temperature;n=num)
             end
 
             f1D = dropdims(sum(reshape(f,(p_num_list[j],u_num_list[j],h_num_list[j])),dims=(2,3)),dims=(2,3))

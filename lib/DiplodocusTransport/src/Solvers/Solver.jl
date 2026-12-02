@@ -47,11 +47,9 @@ function Solve(method::AbstractSteppingMethod,dt_initial::T,t_save::Vector{T};pr
     if method isa ExponentialRosenbrockEulerKrylovStruct
         # reset dt_guess
         fill!(method.dt_guess,ldexp(method.dt_initial,-5)) # initial guess for dt is 1/32 of the initial dt
-        println(method.dt_guess[50])
         if method.LocalMomentumUpdate 
             @. method.dt_guess *= method.momentum_step # scale guess by how many dt_initial before momentum update should be called.
         end
-        println(method.dt_guess[50])
         # check dt <= dt_min from X_Flux 
         if dt > method.dt_initial
             @warn "Chosen dt may lead to unstable space updates"

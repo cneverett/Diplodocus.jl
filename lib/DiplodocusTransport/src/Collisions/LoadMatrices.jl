@@ -149,9 +149,11 @@ function LoadMatrices_Binary(Binary_list::Vector{BinaryInteraction},DataDirector
         #DoesConserve(Output) # print conversion statistic
         M_Bin_I, M_Bin_J, M_Bin_V = Fill_M_Bin!(name_locs,PhaseSpace,GainMatrix3,GainMatrix4,LossMatrix,GainScale,LossScale,Indistinguishable_12;mode=mode,symmetric=symmetric,M_Bin=M_Bin,M_Bin_I=M_Bin_I,M_Bin_J=M_Bin_J,M_Bin_V=M_Bin_V)
 
+        if isnothing(M_Bin)
         println("size in memory of M_Bin_I: $(Base.summarysize(M_Bin_I)/1e9) GB")
         println("size in memory of M_Bin_J: $(Base.summarysize(M_Bin_J)/1e9) GB")
         println("size in memory of M_Bin_V: $(Base.summarysize(M_Bin_V)/1e9) GB")
+        end
 
     end # for
 

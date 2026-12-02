@@ -16,16 +16,16 @@ First thing to do is load the simulation output using the same `fileLocation` an
 using Diplodocus
 
 fileName = "tutorial1_output.jld2"
-fileLocation = joinpath(pwd(),"Data")
+fileLocation = joinpath(pwd(),"Data","Tutorial1")
 (PhaseSpace,sol) = SolutionFileLoad(fileLocation,fileName)
 ````
 
 ## Particle Distribution
 
-The particle spectrum as a function of momentum and polar angle can then be plotted using the function `MomentumAndPolarAngleDistributionPlot0D`. All plots take the same three common inputs: the `type` of the plot (lots of plots have `Static` and `Animated` versions), the `PhaseSpace` of the simulation, and the simulation output `sol`. After these three inputs, most plots have some specific required arguments. In this case we will plot a `Static` plot that requires us to specify and abbreviated `species` name in the form of a three letter `String` e.g. `["Sph"]` and three input times (in code units or time steps) in the form of a `Tuple` e.g. `(1,11,1001)`. We can also provide plots with a series of optional keyword argument but for now we will just leave those as their default values.
+The particle spectrum as a function of momentum and polar angle can then be plotted using the function `MomentumAndPolarAngleDistributionPlot0D`. All plots take the same three common inputs: the `type` of the plot (lots of plots have `Static` and `Animated` versions), the `PhaseSpace` of the simulation, and the simulation output `sol`. After these three inputs, most plots have some specific required arguments. In this case we will plot a `Static` plot that requires us to specify and abbreviated `species` name in the form of a three letter `String` e.g. `["Sph"]` and three input times (in code units or time steps) in the form of a `Tuple` e.g. `(1.0,10.0,1000.0)`. We can also provide plots with a series of optional keyword argument but for now we will just leave those as their default values.
 
 ````julia
-PAndUDisPlot = MomentumAndPolarAngleDistributionPlot(Static(),PhaseSpace,sol,["Sph"],(1,11,1001))
+PAndUDisPlot = MomentumAndPolarAngleDistributionPlot0D(Static(),PhaseSpace,sol,["Sph"],(1.0,10.0,1000.0))
 ````
 
 ![T1PandU](./assets/Tutorial1_PAndUDisPlot.svg)
@@ -35,7 +35,7 @@ This shows the "diffusion" of particles in both momentum and angle as a result o
 To save this plot, we can use the `save` function:
 
 ````julia
-save("Tutorial1_PAndUDisPlot.svg",PAndUDisPlot)
+DiplodocusPlots.save("Tutorial1_PAndUDisPlot.svg",PAndUDisPlot)
 ````
 
 This will save the plot in a `.svg` format in the current working directory.
@@ -66,8 +66,8 @@ From which we can see that the distribution of hard spheres is exponentially app
 It is also important to check some convergence statistics. Here we want to check that the total number of particles and energy in the system is conserved. We can plot the fractional change of these properties per time step by using `NumberDensityPlot0D` and `EnergyDensityPlot0D` with the keyword argument `frac=true`. For the energy plot we can also look at the fractional change in energy per particle by setting `perparticle=true`:
 
 ````julia
-NumPlot = NumberDensityPlot0D(Static(),PhaseSpace,sol,species="Sph";frac=true)
-EngPlot = EnergyDensityPlot0D(Static(),PhaseSpace,sol,species="Sph";frac=true,perparticle=true)
+NumPlot = NumberDensityPlot0D(Static(),PhaseSpace,sol,"Sph";frac=true)
+EngPlot = EnergyDensityPlot0D(Static(),PhaseSpace,sol,"Sph";frac=true,perparticle=true)
 ````
 
 ![T1Num](./assets/Tutorial1_NumPlot.svg)![T1Eng](./assets/Tutorial1_EngPlot.svg)
