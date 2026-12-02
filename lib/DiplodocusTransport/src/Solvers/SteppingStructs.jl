@@ -10,6 +10,10 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
         Binary_Interactions::Bool
         Emission_Interactions::Bool
 
+        DistributionDomainMask::Union{Vector{Int64},Nothing}
+        DeltaDistributionDomainMask::Union{Vector{Int64},Nothing}
+        ActiveDomain::Vector{Int64}
+
         M_Bin::MBT
         Bin_Domain::BD
 
@@ -126,6 +130,12 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
                 df_Inj = CuArray(df_Inj)
             end
 
+            if isnothing(DistributionDomainMask)
+                ActiveDomain = InclusiveDomainMask(PhaseSpace)
+            else
+                ActiveDomain = setdiff(InclusiveDomainMask(PhaseSpace),DistributionDomainMask)
+            end
+
             if !isnothing(DistributionDomainMask)
                 f_mask = ones(DevicePrecision,length(Initial))
                 for off_space_idx in DistributionDomainMask
@@ -166,6 +176,9 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
             self.step = 0
             self.Binary_Interactions = Binary_Interactions
             self.Emission_Interactions = Emission_Interactions
+            self.DistributionDomainMask = DistributionDomainMask
+            self.DeltaDistributionDomainMask = DeltaDistributionDomainMask
+            self.ActiveDomain = ActiveDomain
             self.PhaseSpace = PhaseSpace
             self.Bin_Domain = BinM.Domain
             self.f_init = f_init
