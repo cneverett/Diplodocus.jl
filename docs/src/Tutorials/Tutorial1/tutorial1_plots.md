@@ -16,7 +16,7 @@ First thing to do is load the simulation output using the same `fileLocation` an
 using Diplodocus
 
 fileName = "tutorial1_output.jld2"
-fileLocation = joinpath(pwd(),"Data")
+fileLocation = joinpath(pwd(),"Data","Tutorial1")
 (PhaseSpace,sol) = SolutionFileLoad(fileLocation,fileName)
 ````
 
@@ -35,7 +35,7 @@ This shows the "diffusion" of particles in both momentum and angle as a result o
 To save this plot, we can use the `save` function:
 
 ````julia
-save("Tutorial1_PAndUDisPlot.svg",PAndUDisPlot)
+DiplodocusPlots.save("Tutorial1_PAndUDisPlot.svg",PAndUDisPlot)
 ````
 
 This will save the plot in a `.svg` format in the current working directory.

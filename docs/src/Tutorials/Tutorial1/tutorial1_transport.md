@@ -42,15 +42,14 @@ There are a few things we need to define to establish the spatial geometry on wh
 metric::AbstractMetric = Minkowski()
 coordinates::AbstractCoordinates = Cartesian()
 tetrad::AbstractTetrad = StationaryObserverTetrad()
-space_coords::CoordinateType = Cartesian()
 ````
 
 As for the coordinate grid itself, in this tutorial we are going to assume our spheres are homogenous in space so we only need a single spatial cell. This cell we will take as a unit cube centred on the origin which can be set using a `UniformGrid` (the `Cartesian` coordinate struct by default specifies periodic boundary conditions so we don't need to worry about that here):
 
 ````julia
-x_grid::AbstractSpaceGrid = UniformGrid(0.5,-0.5,1)
-y_grid::AbstractSpaceGrid = UniformGrid(0.5,-0.5,1)
-z_grid::AbstractSpaceGrid = UniformGrid(0.5,-0.5,1)
+x_grid::AbstractSpacetimeGrid = UniformGrid(0.5,-0.5,1)
+y_grid::AbstractSpacetimeGrid = UniformGrid(0.5,-0.5,1)
+z_grid::AbstractSpacetimeGrid = UniformGrid(0.5,-0.5,1)
 ````
 
 No matter the type of spatial coordinates, they are always mapped to ``x,y,z``, for other coordinate options, see [Metrics, Coordinates, and Tetrads](@ref).
@@ -135,8 +134,8 @@ Then we build three sets of matrices: `BinM` for the binary interactions, `EmiM`
 ````julia
 BinM = BuildBinaryMatrices(PhaseSpace,Binary_list,Binary_Domain,DataDirectory;Bin_corrected=true,Bin_sparse=false)
 
-EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory;Emi_corrected=true); #jl
-EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory;Emi_corrected=true)
+EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory,BinM;Emi_corrected=true); #jl
+EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory,BinM;Emi_corrected=true)
 
 FluxM = BuildFluxMatrices(PhaseSpace,Forces_list)
 ````
@@ -191,12 +190,12 @@ dt_initial::Float64 = 1.0
 t_save::Vector{Float64} = range(0.0,1e3,length=1001)
 ````
 
-Here the initial timestep will be `1.0` characteristic times, and the simulation will run from ``t=0.0`` to ``t=10^3`` characteristic times, saving the results every timestep (1001, steps including the ``t=0.0``).
+Here the initial timestep will be `1.0` characteristic times, and the simulation will run from ``t=0.0`` to ``t=10^3`` characteristic times, saving the results every timestep (no adaptive time stepping, 1001 steps including the ``t=0.0``).
 
-We will use a simple forward Euler method as the `scheme`, defined by `ForwardEulerStruct`:
+We will use a simple forward Euler scheme as the `method`, defined by `ForwardEulerStruct`:
 
 ````julia
-scheme = ForwardEulerStruct(PhaseSpace,Initial,Injection,BinM,EmiM,FluxM)
+method = ForwardEulerStruct(PhaseSpace,Initial,Injection,BinM,EmiM,FluxM)
 ````
 
 File saving only requires us to define a `fileName` and `fileLocation` where the output will be saved. The output is saved in the JLD2 file format, a Julia native version of HDF5.
@@ -211,8 +210,8 @@ fileLocation = joinpath(pwd(),"Data","Tutorial1")
 Everything is now all set up and we can run the solver using the `Solve` function:
 
 ````julia
-sol = Solve(scheme,dt_initial,t_save;fileName=fileName,fileLocation=fileLocation,progress=true,Verbose=2)
+sol = Solve(method,dt_initial,t_save;fileName=fileName,fileLocation=fileLocation,progress=true,Verbose=2)
 ````
 
-If all went well, the output will be saved in `FileLocation` and we can now move on to plotting and examining the results!
+If all went well the simulation should take under a minute (depending on your system), the output will be saved in `FileLocation`, and we can now move on to plotting and examining the results!
 

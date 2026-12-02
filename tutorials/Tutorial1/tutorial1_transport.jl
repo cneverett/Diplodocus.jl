@@ -43,7 +43,7 @@ DataDirectory = joinpath(pwd(),"Data","Tutorial1")
 
 BinM = BuildBinaryMatrices(PhaseSpace,Binary_list,Binary_Domain,DataDirectory;Bin_corrected=true,Bin_sparse=false);
 
-EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory,BinM;Emi_corrected=true);
+EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory,BinM;Emi_corrected=true); #jl
 
 FluxM = BuildFluxMatrices(PhaseSpace,Forces_list);
 
