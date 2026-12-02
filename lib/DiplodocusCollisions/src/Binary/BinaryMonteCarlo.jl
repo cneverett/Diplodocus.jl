@@ -395,12 +395,12 @@ function BinaryMonteCarlo!(OldGainWeights3::ZArray,OldGainWeights4::ZArray,OldLo
 
         # ===== Saving Unsymmetrised/Uncorrected Arrays ===== #
 
-            Zarr.write_singlechunk_fastpath!(OldGainMatrix3,OldChunkGainMatrix3Full,gain3loc)
-            Zarr.write_singlechunk_fastpath!(OldGainMatrix4,OldChunkGainMatrix4Full,gain4loc)
-            Zarr.write_singlechunk_fastpath!(OldLossMatrix,OldChunkLossMatrixFull,lossloc)
-            Zarr.write_singlechunk_fastpath!(OldGainWeights3,OldChunkGainWeights3Full,gain3loc)
-            Zarr.write_singlechunk_fastpath!(OldGainWeights4,OldChunkGainWeights4Full,gain4loc)
-            Zarr.write_singlechunk_fastpath!(OldLossTally,OldChunkLossTallyFull,lossloc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldGainMatrix3,OldChunkGainMatrix3Full,gain3loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldGainMatrix4,OldChunkGainMatrix4Full,gain4loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldLossMatrix,OldChunkLossMatrixFull,lossloc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldGainWeights3,OldChunkGainWeights3Full,gain3loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldGainWeights4,OldChunkGainWeights4Full,gain4loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(OldLossTally,OldChunkLossTallyFull,lossloc)
         
         # ========= Apply Symmetries ========== # 
 
@@ -415,9 +415,9 @@ function BinaryMonteCarlo!(OldGainWeights3::ZArray,OldGainWeights4::ZArray,OldLo
 
         # ========== Save Symmetrised/Corrected Chunks to Zarr ============== #
 
-            Zarr.write_singlechunk_fastpath!(CorrectedGainMatrix3,OldChunkGainMatrix3Full,gain3loc)
-            Zarr.write_singlechunk_fastpath!(CorrectedGainMatrix4,OldChunkGainMatrix4Full,gain4loc)
-            Zarr.write_singlechunk_fastpath!(CorrectedLossMatrix,OldChunkLossMatrixFull,lossloc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(CorrectedGainMatrix3,OldChunkGainMatrix3Full,gain3loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(CorrectedGainMatrix4,OldChunkGainMatrix4Full,gain4loc)
+            Zarr.ZarrCore.write_singlechunk_fastpath!(CorrectedLossMatrix,OldChunkLossMatrixFull,lossloc)
 
             println(stdout,"Completed MC loop on thread $thread_id for p1loc=$p1loc, p2loc=$p2loc")
             if thread_id == 1 

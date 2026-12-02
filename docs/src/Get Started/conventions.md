@@ -1,4 +1,4 @@
-# Particles, Grids and Units
+# Particles, Grids, and Units
 
 ## Particles
 Below is a table of the currently implemented particles (i.e. their particle properties are defined within the code)

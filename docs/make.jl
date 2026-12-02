@@ -61,7 +61,10 @@ makedocs(;
         ],
         "Transport" => [
             "Overview" => "DiplodocusTransport/overview.md",
-            "Implemented Coordinates and Forces" => "DiplodocusTransport/implemented terms.md",
+            "Metrics, Coordinates, and Tetrads" => "DiplodocusTransport/metrics_coordinates_tetrads.md",
+            "Characteristic Scales" => "DiplodocusTransport/characteristic_scales.md",
+            "Forces" => "DiplodocusTransport/forces.md",
+            "Initial and Injection Conditions" => "DiplodocusTransport/initial_injection.md",
         ],
         "Plots" => [
             "Overview" => "DiplodocusPlots/overview.md"

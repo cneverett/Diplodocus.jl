@@ -28,7 +28,7 @@ The simple templates of how to build collision matrices for binary or emissive i
 
 Building such matrices takes the following standard steps:
 
-1. Define the names of the particles involved (and interaction type for emissive processes) following the conventions found in [Particles, Grids and Units](@ref)
+1. Define the names of the particles involved (and interaction type for emissive processes) following the conventions found in [Particles, Grids, and Units](@ref)
 2. Define the momentum space domain for each particle and its discretisation onto a grid
 3. Tell the Monte-Carlo sampler how many incoming and outgoing points to sample
 4. Run the Monte-Carlo integration
