@@ -274,3 +274,21 @@ julia> deltaEkinVector([1.0e0, 10.0e0, 100.0e0, 1000.0e0], 1.0e0)
 end
 
 # =============================================================== #
+
+# ====================== "Delta Pz" ================== 
+
+# Integrated longitudinal momentum over a rectangular (p,u) plateau.
+"""
+    deltaPzMatrix(pr,mu)
+
+Inputs a `num_p+1` long `Vector{Float}` of p grid boundaries and a `num_u+1` long vector of u grid boundaries and returns a `nump x num_u` sized `Matrix{Float}` of z-directed momentum values i.e. ∫ pu dp du.
+"""
+@inline function deltaPzMatrix(pr::Vector{T}, ur::Vector{T}) where T <: Union{Float32,Float64}
+    Pz = zeros(T, length(pr)-1, length(ur)-1)
+    for u in axes(Pz,2), p in axes(Pz,1)
+        Pz[p,u] = (pr[p+1]-pr[p]) * (ur[u+1]-ur[u]) * ((pr[p+1]+pr[p])/2) * ((ur[u+1]+ur[u])/2)
+    end
+    return Pz
+end
+
+# =============================================================== #

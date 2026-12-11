@@ -130,7 +130,7 @@ function GainCorrectionChunk!(Parameters::Tuple{String, String, String, String, 
     
     #= Different possible combinations of identical and different particles that affect how to apply conservation corrections:
 
-        1. n1=n3 != n2=n4 (1 and 3 identical, 2 and 4 identical)
+        1. name1=name3 != name2=name4 (1 and 3 identical, 2 and 4 identical)
             3 parameters needed:
                 alpha: consv. num for 1 and 3
                 beta: consv. num for 2 and 4
@@ -668,6 +668,654 @@ function partialsortperm_no_view!(ix::AbstractVector{<:Integer}, v::AbstractVect
     Base.Sort._sort!(ix, Base.Sort.InitialOptimizations(Base.Sort.ScratchQuickSort(k)), Base.Sort.Perm(Base.Sort.ord(lt, by, rev, order), v), (;))
 
     return nothing
+end
+
+
+######## New Method (Experimental) ########################## 
+
+mutable struct GainCorrectionStruct_Experimental <: Function
+
+    CorrType::Int64
+    Indistinguishable_12::Bool
+
+    E1_d::Vector{Float64}
+    E2_d::Vector{Float64}
+    E3_d::Vector{Float64}
+    E4_d::Vector{Float64}
+    Pz1_d::Matrix{Float64}
+    Pz2_d::Matrix{Float64}
+    Pz3_d::Matrix{Float64}
+    Pz4_d::Matrix{Float64}
+
+    # Spectrum smoothing and correction workspace, reused for every chunk.
+    tmpvec3::Vector{Float32}
+    tmpvec4::Vector{Float32}
+    free3::Array{Bool,3}
+    free4::Array{Bool,3}
+    corrected3::Array{Float32,3}
+    corrected4::Array{Float32,3}
+    M::Matrix{Float64}
+    R::Matrix{Float64}
+    target::Vector{Float64}
+    scale::Vector{Float64}
+    theta::Vector{Float64}
+    y::Vector{Float64}
+    row::Vector{Float64}
+
+    function GainCorrectionStruct_Experimental(Parameters::Tuple{String, String, String, String, Float64, Float64, Float64, Float64, Float64, Float64, String, Int64, String, Int64, String, Int64, Float64, Float64, String, Int64, String, Int64, String, Int64, Float64, Float64, String, Int64, String, Int64, String, Int64, Float64, Float64, String, Int64, String, Int64, String, Int64})
+
+        (name1,name2,name3,name4,m1,m2,m3,m4,p1_low,p1_up,p1_grid,p1_num,u1_grid,u1_num,h1_grid,h1_num,p2_low,p2_up,p2_grid,p2_num,u2_grid,u2_num,h2_grid,h2_num,p3_low,p3_up,p3_grid,p3_num,u3_grid,u3_num,h3_grid,h3_num,p4_low,p4_up,p4_grid,p4_num,u4_grid,u4_num,h4_grid,h4_num) = Parameters
+
+        if (name1 == name3) && (name2 == name4) && (name1 != name2)
+            CorrType = 1
+        else
+            CorrType = 2
+        end
+
+        Indistinguishable_12::Bool = name1 == name2
+
+        # Outgoing underflow/overflow bins span 0 -> p_r[1] and p_r[end] -> 2*p_r[end].
+        # Incoming grids have no underflow/overflow bins, as in the original code.
+
+            p1_r = bounds(p1_low,p1_up,p1_num,p1_grid);
+            p1_d = deltaVector(p1_r);
+
+            p2_r = bounds(p2_low,p2_up,p2_num,p2_grid);
+            p2_d = deltaVector(p2_r);
+
+            p3_r = bounds(p3_low,p3_up,p3_num,p3_grid);
+            p3_r = [0.0 ; p3_r ; 2*p3_r[end]];
+            p3_d = deltaVector(p3_r);
+
+            p4_r = bounds(p4_low,p4_up,p4_num,p4_grid);
+            p4_r = [0.0 ; p4_r ; 2*p4_r[end]];
+            p4_d = deltaVector(p4_r);
+
+            E1_Δ = deltaEVector(p1_r,m1);
+            E1_d = E1_Δ ./ p1_d
+
+            E2_Δ = deltaEVector(p2_r,m2);
+            E2_d = E2_Δ ./ p2_d
+
+            E3_Δ = deltaEVector(p3_r,m3);
+            E3_d = E3_Δ ./ p3_d
+
+            E4_Δ = deltaEVector(p4_r,m4);
+            E4_d = E4_Δ ./ p4_d
+
+        u1_r = bounds(-1.0,1.0,u1_num,u1_grid)
+        u1_d = deltaVector(u1_r)
+        Pz1_Δ = deltaPzMatrix(p1_r,u1_r)
+        Pz1_d = Pz1_Δ ./ (p1_d * transpose(u1_d))
+
+        u2_r = bounds(-1.0,1.0,u2_num,u2_grid)
+        u2_d = deltaVector(u2_r)
+        Pz2_Δ = deltaPzMatrix(p2_r,u2_r)
+        Pz2_d = Pz2_Δ ./ (p2_d * transpose(u2_d))
+
+        u3_r = bounds(-1.0,1.0,u3_num,u3_grid)
+        u3_d = deltaVector(u3_r)
+        Pz3_Δ = deltaPzMatrix(p3_r,u3_r)
+        Pz3_d = Pz3_Δ ./ (p3_d * transpose(u3_d))
+
+        u4_r = bounds(-1.0,1.0,u4_num,u4_grid)
+        u4_d = deltaVector(u4_r)
+        Pz4_Δ = deltaPzMatrix(p4_r,u4_r)
+        Pz4_d = Pz4_Δ ./ (p4_d * transpose(u4_d))
+
+        n = CorrType == 1 ? 4 : 3
+        self = new()
+        self.CorrType = CorrType
+        self.Indistinguishable_12 = Indistinguishable_12
+        self.E1_d = E1_d
+        self.E2_d = E2_d
+        self.E3_d = E3_d
+        self.E4_d = E4_d
+        self.Pz1_d = Pz1_d
+        self.Pz2_d = Pz2_d
+        self.Pz3_d = Pz3_d
+        self.Pz4_d = Pz4_d
+        self.tmpvec3 = zeros(Float32,p3_num+2)
+        self.free3 = fill(false,p3_num+2,u3_num,h3_num)
+        self.corrected3 = zeros(Float32,p3_num+2,u3_num,h3_num)
+        self.tmpvec4 = zeros(Float32,p4_num+2)
+        self.free4 = fill(false,p4_num+2,u4_num,h4_num)
+        self.corrected4 = zeros(Float32,p4_num+2,u4_num,h4_num)
+        self.M = zeros(Float64,n,n)
+        self.R = zeros(Float64,n,n)
+        self.target = zeros(Float64,n)
+        self.scale = zeros(Float64,n)
+        self.theta = zeros(Float64,n)
+        self.y = zeros(Float64,n)
+        self.row = zeros(Float64,n)
+        return self
+    end
+end
+
+# Small in-place solve; theta is expressed in the equilibrated basis.
+function _gc_chol!(t,m)
+    A=t.M
+    @inbounds for j in 1:m
+        for k in 1:j-1
+            v=A[k,j]
+            for l in 1:k-1
+                v-=A[l,k]*A[l,j]
+            end
+            A[k,j]=v/A[k,k]
+        end
+        d=A[j,j]
+        for l in 1:j-1
+            d-=A[l,j]^2
+        end
+        d>1e-8 && isfinite(d) || return false
+        A[j,j]=sqrt(d)
+    end
+    @inbounds for j in 1:m
+        v=t.target[j]/t.scale[j]
+        for k in 1:j-1
+            v-=A[k,j]*t.y[k]
+        end
+        t.y[j]=v/A[j,j]
+    end
+    @inbounds for j in m:-1:1
+        v=t.y[j]
+        for k in j+1:m
+            v-=A[j,k]*t.theta[k]
+        end
+        t.theta[j]=v/A[j,j]
+    end
+    return true
+end
+
+# Accumulate one row of the weighted constraint matrix into a small QR
+# factor, without constructing the full matrix. Used only on fallback.
+@inline function _gc_qr_row!(R,row,n)
+    for j in 1:n
+        a = R[j,j]
+        b = row[j]
+        b == 0.0 && continue
+        r = hypot(a,b)
+        c = a/r
+        sn = b/r
+        R[j,j] = r
+        for k in j+1:n
+            v = R[j,k]
+            w = row[k]
+            R[j,k] = c*v + sn*w
+            row[k] = -sn*v + c*w
+        end
+    end
+end
+
+# Only this rare fallback allocates a small SVD.
+function _gc_svd!(t,n)
+    F = svd(t.R;full=false)
+    cutoff = n*eps(Float64)*F.S[1]
+    for j in 1:n
+        v = 0.0
+        for k in 1:n
+            v += F.Vt[j,k]*(t.target[k]/t.scale[k])
+        end
+        t.y[j] = F.S[j] > cutoff ? (v/F.S[j])/F.S[j] : 0.0
+    end
+    for k in 1:n
+        v = 0.0
+        for j in 1:n
+            v += F.Vt[j,k]*t.y[j]
+        end
+        t.theta[k] = v
+    end
+end
+
+# ================== chunked version ================== #
+
+"""
+    GainCorrectionChunk!(Parameters,GainMatrix3,GainMatrix4,LossMatrix,p1,p2,GainCorrectionTmp)
+
+Smooth and prune the MC spectra, then enforce number, total energy and
+longitudinal momentum by a q=1 weighted correction. Negative trial cells
+are permanently excluded from subsequent passes. The retained original
+smoothed and pruned gains are the reference for every pass.
+"""
+function GainCorrectionChunk_Experimental!(Parameters::Tuple{String, String, String, String, Float64, Float64, Float64, Float64, Float64, Float64, String, Int64, String, Int64, String, Int64, Float64, Float64, String, Int64, String, Int64, String, Int64, Float64, Float64, String, Int64, String, Int64, String, Int64, Float64, Float64, String, Int64, String, Int64, String, Int64}, GainMatrix3::AbstractArray{Float32, 7}, GainMatrix4::AbstractArray{Float32, 7}, LossMatrix::AbstractArray{Float32, 4},p1::Int64,p2::Int64,GainCorrectionTmp::GainCorrectionStruct_Experimental;
+    report::Bool=false, smooth::Bool=true, on_failure::Symbol=:error,
+    maxpasses::Int=0, solve_rtol::Float64=512eps(Float64),
+    storage_rtol::Float64=4Float64(eps(Float32)))
+
+    on_failure in (:error,:zero) || throw(ArgumentError("invalid on_failure"))
+    maxpasses >= 0 || throw(ArgumentError("negative maxpasses"))
+    solve_rtol > 0 && storage_rtol > 0 || throw(ArgumentError("invalid tolerance"))
+    tol = 1e-12
+    CorrType = GainCorrectionTmp.CorrType
+    Indistinguishable_12 = GainCorrectionTmp.Indistinguishable_12
+    n = CorrType == 1 ? 4 : 3
+    E1_d = GainCorrectionTmp.E1_d
+    E2_d = GainCorrectionTmp.E2_d
+    E3_d = GainCorrectionTmp.E3_d
+    E4_d = GainCorrectionTmp.E4_d
+    Pz1_d = GainCorrectionTmp.Pz1_d
+    Pz2_d = GainCorrectionTmp.Pz2_d
+    Pz3_d = GainCorrectionTmp.Pz3_d
+    Pz4_d = GainCorrectionTmp.Pz4_d
+    tmpvec3 = GainCorrectionTmp.tmpvec3
+    tmpvec4 = GainCorrectionTmp.tmpvec4
+    free3 = GainCorrectionTmp.free3
+    free4 = GainCorrectionTmp.free4
+    corrected3 = GainCorrectionTmp.corrected3
+    corrected4 = GainCorrectionTmp.corrected4
+    M = GainCorrectionTmp.M
+    R = GainCorrectionTmp.R
+    target = GainCorrectionTmp.target
+    scale = GainCorrectionTmp.scale
+    theta = GainCorrectionTmp.theta
+    row = GainCorrectionTmp.row
+
+    size(GainMatrix3)[1:3] == size(free3) || throw(DimensionMismatch("gain 3 workspace"))
+    size(GainMatrix4)[1:3] == size(free4) || throw(DimensionMismatch("gain 4 workspace"))
+    for d in 4:7
+        axes(GainMatrix3,d) == axes(GainMatrix4,d) == axes(LossMatrix,d-3) ||
+            throw(DimensionMismatch("incoming axes"))
+    end
+
+    num_right = num_wrong = num_zero = num_support = num_removed = 0
+    num_svd_fallbacks = max_passes_used = 0
+    max_weighted_rms = max_fractional_change = max_removed_gain_fraction = 0.0
+    total_loss = removed_loss = 0.0
+
+    for h2 in axes(GainMatrix3,7), u2 in axes(GainMatrix3,6), h1 in axes(GainMatrix3,5), u1 in axes(GainMatrix3,4)
+
+        GainMatrix3Filtered = @view(GainMatrix3[:,:,:,u1,h1,u2,h2])
+        GainMatrix4Filtered = @view(GainMatrix4[:,:,:,u1,h1,u2,h2])
+
+        # Apply the original spectrum filters directly to the gain views.
+        if smooth
+            for u3 in axes(GainMatrix3,2), h3 in axes(GainMatrix3,3)
+                fix_monotone_center_log!(@view(GainMatrix3Filtered[:,u3,h3]),tmpvec3)
+            end
+            for u4 in axes(GainMatrix4,2), h4 in axes(GainMatrix4,3)
+                fix_monotone_center_log!(@view(GainMatrix4Filtered[:,u4,h4]),tmpvec4)
+            end
+        end
+
+        Loss = Float64(LossMatrix[u1,h1,u2,h2])
+        isfinite(Loss) && Loss >= 0 || error("Invalid loss coefficient")
+        if !Indistinguishable_12
+            LossSumN1 = Loss
+            LossSumN2 = Loss
+            LossSumE1 = Loss * E1_d[p1]
+            LossSumE2 = Loss * E2_d[p2]
+            LossSumPz1 = Loss * Pz1_d[p1,u1]
+            LossSumPz2 = Loss * Pz2_d[p2,u2]
+        else
+            LossSumN1 = Loss
+            LossSumN2 = 0.0
+            LossSumE1 = Loss * (E1_d[p1]+E2_d[p2])/2
+            LossSumE2 = 0.0
+            LossSumPz1 = Loss * (Pz1_d[p1,u1]+Pz2_d[p2,u2])/2
+            LossSumPz2 = 0.0
+        end
+        LossN = LossSumN1 + LossSumN2
+        LossE = LossSumE1 + LossSumE2
+        LossPz = LossSumPz1 + LossSumPz2
+        # Use an unsigned incoming momentum scale, not net momentum.
+        LossPzScale = LossN*(abs(Pz1_d[p1,u1])+abs(Pz2_d[p2,u2]))/2
+        total_loss += LossN
+        if LossN == 0.0
+            # As before, zero loss must correspond to zero gain.
+            all(iszero,GainMatrix3Filtered) && all(iszero,GainMatrix4Filtered) ||
+                error("Nonzero gain with zero loss at p1=$p1,p2=$p2,u1=$u1,u2=$u2,h1=$h1,h2=$h2")
+            num_zero += 1
+            continue
+        end
+
+        # Prune only when all three contributions are negligible.
+        # Non-strict comparisons allow a zero momentum threshold.
+        GainSumN3 = GainSumE3 = GainSumPz3 = 0.0
+        for h3 in axes(GainMatrix3,3), u3 in axes(GainMatrix3,2), p3 in axes(GainMatrix3,1)
+            tmpN = Float64(GainMatrix3Filtered[p3,u3,h3])
+            tmpE = tmpN*E3_d[p3]
+            tmpPz = tmpN*Pz3_d[p3,u3]
+            if tmpN <= tol*LossN && tmpE <= tol*LossE && abs(tmpPz) <= tol*LossPzScale
+                GainMatrix3Filtered[p3,u3,h3] = 0f0
+                free3[p3,u3,h3] = false
+            else
+                free3[p3,u3,h3] = true
+                num_support += 1
+                GainSumN3 += tmpN
+                GainSumE3 += tmpE
+                GainSumPz3 += tmpPz
+            end
+        end
+
+        GainSumN4 = GainSumE4 = GainSumPz4 = 0.0
+        for h4 in axes(GainMatrix4,3), u4 in axes(GainMatrix4,2), p4 in axes(GainMatrix4,1)
+            tmpN = Float64(GainMatrix4Filtered[p4,u4,h4])
+            tmpE = tmpN*E4_d[p4]
+            tmpPz = tmpN*Pz4_d[p4,u4]
+            if tmpN <= tol*LossN && tmpE <= tol*LossE && abs(tmpPz) <= tol*LossPzScale
+                GainMatrix4Filtered[p4,u4,h4] = 0f0
+                free4[p4,u4,h4] = false
+            else
+                free4[p4,u4,h4] = true
+                num_support += 1
+                GainSumN4 += tmpN
+                GainSumE4 += tmpE
+                GainSumPz4 += tmpPz
+            end
+        end
+
+        # Reference values are fixed throughout the removal iterations.
+        # Separate references are allowed when separate numbers are conserved.
+        nonzero_gain = GainSumN3+GainSumN4 > 0.0 && (CorrType != 1 || (GainSumN3 > 0.0 && GainSumN4 > 0.0))
+        wrong = true
+        pass = 0
+        limit = maxpasses == 0 ? length(free3)+length(free4)+1 : maxpasses
+        Eref3 = Eref4 = Pzref3 = Pzref4 = 0.0
+        if nonzero_gain
+            if CorrType == 1
+                Eref3 = GainSumE3/GainSumN3
+                Eref4 = GainSumE4/GainSumN4
+                Pzref3 = GainSumPz3/GainSumN3
+                Pzref4 = GainSumPz4/GainSumN4
+                target[1] = LossSumN1/LossN
+                target[2] = LossSumN2/LossN
+            else
+                Eref3 = Eref4 = (GainSumE3+GainSumE4)/(GainSumN3+GainSumN4)
+                Pzref3 = Pzref4 = (GainSumPz3+GainSumPz4)/(GainSumN3+GainSumN4)
+                target[1] = 1.0
+            end
+            # Subtract reference before summing the incident moments.
+            target[n-1] = ((E1_d[p1]-Eref3)+(E2_d[p2]-Eref4))/2
+            target[n] = ((Pz1_d[p1,u1]-Pzref3)+(Pz2_d[p2,u2]-Pzref4))/2
+        end
+
+        while wrong && nonzero_gain && pass < limit
+            pass += 1
+            # Explicit moments over the remaining free cells, normalised
+            # by LossN. The original gain values are not rescaled in place.
+            GainSumN3 = GainSumE3 = GainSumPz3 = 0.0
+            GainSumEE3 = GainSumEPz3 = GainSumPzPz3 = 0.0
+            for h3 in axes(GainMatrix3,3), u3 in axes(GainMatrix3,2), p3 in axes(GainMatrix3,1)
+                free3[p3,u3,h3] || continue
+                tmpN = Float64(GainMatrix3Filtered[p3,u3,h3])/LossN
+                e = E3_d[p3]-Eref3
+                z = Pz3_d[p3,u3]-Pzref3
+                GainSumN3 += tmpN
+                GainSumE3 += tmpN*e
+                GainSumPz3 += tmpN*z
+                GainSumEE3 += tmpN*e*e
+                GainSumEPz3 += tmpN*e*z
+                GainSumPzPz3 += tmpN*z*z
+            end
+
+            GainSumN4 = GainSumE4 = GainSumPz4 = 0.0
+            GainSumEE4 = GainSumEPz4 = GainSumPzPz4 = 0.0
+            for h4 in axes(GainMatrix4,3), u4 in axes(GainMatrix4,2), p4 in axes(GainMatrix4,1)
+                free4[p4,u4,h4] || continue
+                tmpN = Float64(GainMatrix4Filtered[p4,u4,h4])/LossN
+                e = E4_d[p4]-Eref4
+                z = Pz4_d[p4,u4]-Pzref4
+                GainSumN4 += tmpN
+                GainSumE4 += tmpN*e
+                GainSumPz4 += tmpN*z
+                GainSumEE4 += tmpN*e*e
+                GainSumEPz4 += tmpN*e*z
+                GainSumPzPz4 += tmpN*z*z
+            end
+
+            fill!(M,0.0)
+            if CorrType == 1
+                M[1,1] = GainSumN3
+                M[2,2] = GainSumN4
+                M[1,3] = GainSumE3
+                M[2,3] = GainSumE4
+                M[1,4] = GainSumPz3
+                M[2,4] = GainSumPz4
+            else
+                M[1,1] = GainSumN3+GainSumN4
+                M[1,2] = GainSumE3+GainSumE4
+                M[1,3] = GainSumPz3+GainSumPz4
+            end
+            M[n-1,n-1] = GainSumEE3+GainSumEE4
+            M[n-1,n] = GainSumEPz3+GainSumEPz4
+            M[n,n] = GainSumPzPz3+GainSumPzPz4
+
+            # Equilibrate the small system before the in-place solve.
+            for j in 1:n
+                d = sqrt(M[j,j])
+                scale[j] = d > 0.0 ? d : 1.0
+            end
+            for j in 1:n, k in 1:j
+                M[k,j] = (M[k,j]/scale[k])/scale[j]
+            end
+
+            alpha1 = alpha2 = beta = gamma = 0.0
+            solved = _gc_chol!(GainCorrectionTmp,n)
+            # First try Cholesky; if inaccurate or singular use QR/SVD.
+            for attempt in 1:2
+                if attempt == 2
+                    num_svd_fallbacks += 1
+                    fill!(R,0.0)
+                    for h3 in axes(GainMatrix3,3), u3 in axes(GainMatrix3,2), p3 in axes(GainMatrix3,1)
+                        free3[p3,u3,h3] || continue
+                        sg = sqrt(Float64(GainMatrix3Filtered[p3,u3,h3])/LossN)
+                        fill!(row,0.0)
+                        j = 1
+                        row[j] = sg/scale[j]
+                        row[n-1] = sg*(E3_d[p3]-Eref3)/scale[n-1]
+                        row[n] = sg*(Pz3_d[p3,u3]-Pzref3)/scale[n]
+                        _gc_qr_row!(R,row,n)
+                    end
+                    for h4 in axes(GainMatrix4,3), u4 in axes(GainMatrix4,2), p4 in axes(GainMatrix4,1)
+                        free4[p4,u4,h4] || continue
+                        sg = sqrt(Float64(GainMatrix4Filtered[p4,u4,h4])/LossN)
+                        fill!(row,0.0)
+                        j = CorrType == 1 ? 2 : 1
+                        row[j] = sg/scale[j]
+                        row[n-1] = sg*(E4_d[p4]-Eref4)/scale[n-1]
+                        row[n] = sg*(Pz4_d[p4,u4]-Pzref4)/scale[n]
+                        _gc_qr_row!(R,row,n)
+                    end
+                    _gc_svd!(GainCorrectionTmp,n)
+                    solved = true
+                end
+                solved || continue
+                # Convert the equilibrated solution to physical coefficients.
+                alpha1 = theta[1]/scale[1]
+                alpha2 = CorrType == 1 ? theta[2]/scale[2] : alpha1
+                beta = theta[n-1]/scale[n-1]
+                gamma = theta[n]/scale[n]
+                # Verify signed trial moments before excluding negative cells.
+                TrialN3 = TrialE3 = TrialPz3 = 0.0
+                AbsN3 = AbsE3 = AbsPz3 = 0.0
+                for h3 in axes(GainMatrix3,3), u3 in axes(GainMatrix3,2), p3 in axes(GainMatrix3,1)
+                    free3[p3,u3,h3] || continue
+                    e = E3_d[p3]-Eref3
+                    z = Pz3_d[p3,u3]-Pzref3
+                    factor = alpha1+beta*e+gamma*z
+                    x = Float64(GainMatrix3Filtered[p3,u3,h3])/LossN*factor
+                    TrialN3 += x
+                    TrialE3 += x*e
+                    TrialPz3 += x*z
+                    AbsN3 += abs(x)
+                    AbsE3 += abs(x*e)
+                    AbsPz3 += abs(x*z)
+                end
+                TrialN4 = TrialE4 = TrialPz4 = 0.0
+                AbsN4 = AbsE4 = AbsPz4 = 0.0
+                for h4 in axes(GainMatrix4,3), u4 in axes(GainMatrix4,2), p4 in axes(GainMatrix4,1)
+                    free4[p4,u4,h4] || continue
+                    e = E4_d[p4]-Eref4
+                    z = Pz4_d[p4,u4]-Pzref4
+                    factor = alpha2+beta*e+gamma*z
+                    x = Float64(GainMatrix4Filtered[p4,u4,h4])/LossN*factor
+                    TrialN4 += x
+                    TrialE4 += x*e
+                    TrialPz4 += x*z
+                    AbsN4 += abs(x)
+                    AbsE4 += abs(x*e)
+                    AbsPz4 += abs(x*z)
+                end
+                if CorrType == 1
+                    solved = abs(TrialN3-target[1]) <= solve_rtol*(AbsN3+abs(target[1])) &&
+                             abs(TrialN4-target[2]) <= solve_rtol*(AbsN4+abs(target[2]))
+                else
+                    solved = abs(TrialN3+TrialN4-target[1]) <= solve_rtol*(AbsN3+AbsN4+abs(target[1]))
+                end
+                solved = solved && abs(TrialE3+TrialE4-target[n-1]) <= solve_rtol*(AbsE3+AbsE4+abs(target[n-1])) &&
+                         abs(TrialPz3+TrialPz4-target[n]) <= solve_rtol*(AbsPz3+AbsPz4+abs(target[n])) &&
+                         isfinite(alpha1) && isfinite(alpha2) && isfinite(beta) && isfinite(gamma) &&
+                         isfinite(AbsN3+AbsN4+AbsE3+AbsE4+AbsPz3+AbsPz4)
+                solved && break
+            end
+            if !solved
+                nonzero_gain = false
+                break
+            end
+
+            # Remove negative trial cells, keeping the original gains in
+            # the views until a complete, verified correction is available.
+            negative_found = false
+            valid_storage = true
+            for h3 in axes(GainMatrix3,3), u3 in axes(GainMatrix3,2), p3 in axes(GainMatrix3,1)
+                corrected3[p3,u3,h3] = 0f0
+                free3[p3,u3,h3] || continue
+                factor = alpha1+beta*(E3_d[p3]-Eref3)+gamma*(Pz3_d[p3,u3]-Pzref3)
+                if factor < 0.0
+                    free3[p3,u3,h3] = false
+                    negative_found = true
+                else
+                    x = Float64(GainMatrix3Filtered[p3,u3,h3])*factor
+                    if !isfinite(x) || x > floatmax(Float32)
+                        valid_storage = false
+                    else
+                        corrected3[p3,u3,h3] = Float32(x)
+                    end
+                end
+            end
+            for h4 in axes(GainMatrix4,3), u4 in axes(GainMatrix4,2), p4 in axes(GainMatrix4,1)
+                corrected4[p4,u4,h4] = 0f0
+                free4[p4,u4,h4] || continue
+                factor = alpha2+beta*(E4_d[p4]-Eref4)+gamma*(Pz4_d[p4,u4]-Pzref4)
+                if factor < 0.0
+                    free4[p4,u4,h4] = false
+                    negative_found = true
+                else
+                    x = Float64(GainMatrix4Filtered[p4,u4,h4])*factor
+                    if !isfinite(x) || x > floatmax(Float32)
+                        valid_storage = false
+                    else
+                        corrected4[p4,u4,h4] = Float32(x)
+                    end
+                end
+            end
+            negative_found && continue
+            valid_storage || break
+
+            # Verify the rounded Float32 coefficients, including original
+            # total energy and momentum, not just the centred moments.
+            GainSumN3 = GainSumE3 = GainSumPz3 = 0.0
+            CenterE3 = CenterPz3 = AbsE3 = AbsPz3 = AbsRawPz3 = 0.0
+            for h3 in axes(GainMatrix3,3), u3 in axes(GainMatrix3,2), p3 in axes(GainMatrix3,1)
+                tmpN = Float64(corrected3[p3,u3,h3])/LossN
+                tmpE = tmpN*E3_d[p3]
+                tmpPz = tmpN*Pz3_d[p3,u3]
+                e = tmpN*(E3_d[p3]-Eref3)
+                z = tmpN*(Pz3_d[p3,u3]-Pzref3)
+                GainSumN3 += tmpN
+                GainSumE3 += tmpE
+                GainSumPz3 += tmpPz
+                CenterE3 += e
+                CenterPz3 += z
+                AbsE3 += abs(e)
+                AbsPz3 += abs(z)
+                AbsRawPz3 += abs(tmpPz)
+            end
+            GainSumN4 = GainSumE4 = GainSumPz4 = 0.0
+            CenterE4 = CenterPz4 = AbsE4 = AbsPz4 = AbsRawPz4 = 0.0
+            for h4 in axes(GainMatrix4,3), u4 in axes(GainMatrix4,2), p4 in axes(GainMatrix4,1)
+                tmpN = Float64(corrected4[p4,u4,h4])/LossN
+                tmpE = tmpN*E4_d[p4]
+                tmpPz = tmpN*Pz4_d[p4,u4]
+                e = tmpN*(E4_d[p4]-Eref4)
+                z = tmpN*(Pz4_d[p4,u4]-Pzref4)
+                GainSumN4 += tmpN
+                GainSumE4 += tmpE
+                GainSumPz4 += tmpPz
+                CenterE4 += e
+                CenterPz4 += z
+                AbsE4 += abs(e)
+                AbsPz4 += abs(z)
+                AbsRawPz4 += abs(tmpPz)
+            end
+            if CorrType == 1
+                ok = abs(GainSumN3-target[1]) <= storage_rtol*(GainSumN3+target[1]) &&
+                     abs(GainSumN4-target[2]) <= storage_rtol*(GainSumN4+target[2])
+            else
+                ok = abs(GainSumN3+GainSumN4-1.0) <= storage_rtol*(GainSumN3+GainSumN4+1.0)
+            end
+            ok = ok && abs(CenterE3+CenterE4-target[n-1]) <= storage_rtol*(AbsE3+AbsE4+abs(target[n-1])) &&
+                 abs(CenterPz3+CenterPz4-target[n]) <= storage_rtol*(AbsPz3+AbsPz4+abs(target[n])) &&
+                 abs(GainSumE3+GainSumE4-LossE/LossN) <= storage_rtol*(GainSumE3+GainSumE4+abs(LossE/LossN)) &&
+                 abs(GainSumPz3+GainSumPz4-LossPz/LossN) <= storage_rtol*(AbsRawPz3+AbsRawPz4+abs(LossPz/LossN))
+            wrong = !ok
+            break
+        end
+
+        if wrong
+            num_wrong += 1
+            if on_failure == :error
+                @warn "No valid q=1 correction for p1=$p1,p2=$p2,u1=$u1,u2=$u2,h1=$h1,h2=$h2"
+            end
+            fill!(GainMatrix3Filtered,0f0)
+            fill!(GainMatrix4Filtered,0f0)
+            LossMatrix[u1,h1,u2,h2] = 0f0
+            removed_loss += LossN
+            continue
+        end
+
+        num_right += 1
+        max_passes_used = max(max_passes_used,pass)
+        if report
+            ss = gg = gone = 0.0
+            for h3 in axes(GainMatrix3,3), u3 in axes(GainMatrix3,2), p3 in axes(GainMatrix3,1)
+                g = Float64(GainMatrix3Filtered[p3,u3,h3])/LossN
+                g > 0.0 || continue
+                x = Float64(corrected3[p3,u3,h3])/LossN
+                f = x/g-1.0
+                ss += g*f*f
+                gg += g
+                max_fractional_change = max(max_fractional_change,abs(f))
+                if x == 0.0
+                    gone += g
+                    num_removed += 1
+                end
+            end
+            for h4 in axes(GainMatrix4,3), u4 in axes(GainMatrix4,2), p4 in axes(GainMatrix4,1)
+                g = Float64(GainMatrix4Filtered[p4,u4,h4])/LossN
+                g > 0.0 || continue
+                x = Float64(corrected4[p4,u4,h4])/LossN
+                f = x/g-1.0
+                ss += g*f*f
+                gg += g
+                max_fractional_change = max(max_fractional_change,abs(f))
+                if x == 0.0
+                    gone += g
+                    num_removed += 1
+                end
+            end
+            max_weighted_rms = max(max_weighted_rms,sqrt(ss/gg))
+            max_removed_gain_fraction = max(max_removed_gain_fraction,gone/gg)
+        end
+        copyto!(GainMatrix3Filtered,corrected3)
+        copyto!(GainMatrix4Filtered,corrected4)
+    end
+    return report ? (num_right=num_right,num_wrong=num_wrong,num_zero=num_zero,
+        num_support=num_support,num_removed=num_removed,max_passes_used=max_passes_used,
+        num_svd_fallbacks=num_svd_fallbacks,max_weighted_rms=max_weighted_rms,
+        max_fractional_change=max_fractional_change,max_removed_gain_fraction=max_removed_gain_fraction,
+        total_loss=total_loss,removed_loss=removed_loss,
+        removed_loss_fraction=total_loss>0 ? removed_loss/total_loss : 0.0) : nothing
 end
 
 
