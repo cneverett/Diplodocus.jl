@@ -374,8 +374,6 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
     GlobalPzErr = TotalPzScale > 0e0 ? sum(PzResidualMatrix)/TotalPzScale : NaN
     GlobalAbsPzErr = TotalPzScale > 0e0 ? sum(abs,PzResidualMatrix)/TotalPzScale : NaN
 
-    ZeroScalePzResidual = sum(abs(PzResidualMatrix[i]) for i in eachindex(PzResidualMatrix) if iszero(PzLossScaleMatrix[i]))
-
     println("sumGainN3 = "*string(SsumN3))
     println("sumGainN4 = "*string(SsumN4))
     println("sumLossN1 = "*string(TsumN1))    
@@ -442,7 +440,6 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
 
     println("global relative error in Pz = $GlobalPzErr")
     println("global absolute relative error in Pz = $GlobalAbsPzErr")
-    println("absolute Pz residual in zero-scale states = $ZeroScalePzResidual")
 
     if Tuple_Output == true
         return NGainMatrix3, NLossMatrix1, NErrMatrix,NGainMatrix4, NLossMatrix2
