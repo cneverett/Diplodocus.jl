@@ -30,6 +30,9 @@ end
 function SparseArrays.sparse(::CPUBackend,Precision::Type{<:AbstractFloat},SA::SparseMatrixCSC{T,I}) where {T<:AbstractFloat,I<:Integer}
     return SparseMatrixCSC{Precision}{Int32}(Precision.(SA))
 end
+function SparseArrays.sparse(::CPUBackend,Precision::Type{<:AbstractFloat},A::Matrix{T}) where {T<:AbstractFloat}
+    return SparseMatrixCSC{Precision}{Int32}(Precision.(A))
+end
 
 # copy conversions
 function Base.copy(::CUDABackend,Precision::Type{<:AbstractFloat}, A::AbstractArray{T}) where {T<:AbstractFloat}

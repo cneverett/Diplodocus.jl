@@ -347,11 +347,3 @@ function Compactness(state::AbstractVector{T},PhaseSpace::PhaseSpaceStruct,speci
     return compactness
 
 end
-
-#=
-    for p in 1:p_num, u in 1:u_num, h in 1:h_num
-        compactness += f3D[p,u,h] * mEle * c * (sqrt(mp[p]^2 + m^2) - m^2) * dp[p] * du[u] * dh[h]
-    end
-
-    compactness *= 4pi * R^2 * σT / (m*mEle * c^3) * CHAR_number_density
-=#
