@@ -411,7 +411,7 @@ function BinaryMonteCarlo!(OldGainWeights3::ZArray,OldGainWeights4::ZArray,OldLo
         # ===== Generate Corrected Arrays ===== #
 
             # modifies uncorrected arrays to produce corrected arrays, which are then saved to Zarr
-            GainCorrectionChunk_Experimental!(Parameters,OldChunkGainMatrix3,OldChunkGainMatrix4,OldChunkLossMatrix,p1loc,p2loc,GainCorrectionTmp)
+            GainCorrectionChunk_Experimental!(Parameters,OldChunkGainMatrix3,OldChunkGainMatrix4,OldChunkLossMatrix,p1loc,p2loc,GainCorrectionTmp;verbous_output=false,maxpasses=8)
 
         # ========== Save Symmetrised/Corrected Chunks to Zarr ============== #
 

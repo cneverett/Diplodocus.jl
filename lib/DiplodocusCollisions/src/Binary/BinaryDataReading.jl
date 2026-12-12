@@ -186,6 +186,10 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
     #E1_Δ_full = [E1_Δ; deltaEVector([p1_r[end], 2*p1_r[end]],mu1)];
     #E1_d_full = E1_Δ_full ./ p1_d_full;
     E1_d = E1_Δ ./ p1_d
+    u1_r = bounds(-1.0,1.0,u1_num,u1_grid)
+    u1_d = deltaVector(u1_r)
+    Pz1_Δ = deltaPzMatrix(p1_r,u1_r)
+    Pz1_d = Pz1_Δ ./ (p1_d * transpose(u1_d))
 
     p2_r::Vector{Float64} = bounds(p2_low,p2_up,p2_num,p2_grid);
     p2_d::Vector{Float64} = deltaVector(p2_r);
@@ -194,6 +198,10 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
     #E2_Δ_full = [E2_Δ; deltaEVector([p2_r[end], 2*p2_r[end]],mu2)];
     #E2_d_full = E2_Δ_full ./ p2_d_full;
     E2_d = E2_Δ ./ p2_d
+    u2_r = bounds(-1.0,1.0,u2_num,u2_grid)
+    u2_d = deltaVector(u2_r)
+    Pz2_Δ = deltaPzMatrix(p2_r,u2_r)
+    Pz2_d = Pz2_Δ ./ (p2_d * transpose(u2_d))
 
     p3_r::Vector{Float64} = bounds(p3_low,p3_up,p3_num,p3_grid);
     p3_r = [0.0 ; p3_r ; 2*p3_r[end]];
@@ -203,6 +211,10 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
     #E3_Δ_full = [E3_Δ; deltaEVector([p3_r[end], 2*p3_r[end]],mu3)];
     #E3_d_full = E3_Δ_full ./ p3_d_full
     E3_d = E3_Δ ./ p3_d
+    u3_r = bounds(-1.0,1.0,u3_num,u3_grid)
+    u3_d = deltaVector(u3_r)
+    Pz3_Δ = deltaPzMatrix(p3_r,u3_r)
+    Pz3_d = Pz3_Δ ./ (p3_d * transpose(u3_d))
 
     p4_r::Vector{Float64} = bounds(p4_low,p4_up,p4_num,p4_grid);
     p4_r = [0.0 ; p4_r ; 2*p4_r[end]];
@@ -212,6 +224,10 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
     #E4_Δ_full = [E4_Δ; deltaEVector([p4_r[end], 2*p4_r[end]],mu4)];
     #E4_d_full = E4_Δ_full ./ p4_d_full
     E4_d = E4_Δ ./ p4_d
+    u4_r = bounds(-1.0,1.0,u4_num,u4_grid)
+    u4_d = deltaVector(u4_r)
+    Pz4_Δ = deltaPzMatrix(p4_r,u4_r)
+    Pz4_d = Pz4_Δ ./ (p4_d * transpose(u4_d))
 
     #println("E1_d: $E1_d \n E2_d: $E2_d \n E3_d: $E3_d \n E4_d: $E4_d")
 
@@ -219,21 +235,30 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
     TsumN1::Float64 = 0.0
     SsumE3::Float64 = 0.0
     TsumE1::Float64 = 0.0
+    SsumPz3::Float64 = 0.0
+    TsumPz1::Float64 = 0.0
 
     SsumN4::Float64 = 0.0
     TsumN2::Float64 = 0.0
     SsumE4::Float64 = 0.0
     TsumE2::Float64 = 0.0
+    SsumPz4::Float64 = 0.0
+    TsumPz2::Float64 = 0.0
 
     NGainMatrix3::Array{Float64,6} = zeros(Float64,size(LossMatrix))
     NLossMatrix1::Array{Float64,6} = zeros(Float64,size(LossMatrix))
     EGainMatrix3::Array{Float64,6} = zeros(Float64,size(LossMatrix))
     ELossMatrix1::Array{Float64,6} = zeros(Float64,size(LossMatrix))
+    PzGainMatrix3::Array{Float64,6} = zeros(Float64,size(LossMatrix))
+    PzLossMatrix1::Array{Float64,6} = zeros(Float64,size(LossMatrix))
 
     NGainMatrix4::Array{Float64,6} = zeros(Float64,size(LossMatrix))
     NLossMatrix2::Array{Float64,6} = zeros(Float64,size(LossMatrix))
     EGainMatrix4::Array{Float64,6} = zeros(Float64,size(LossMatrix))
     ELossMatrix2::Array{Float64,6} = zeros(Float64,size(LossMatrix))
+    PzGainMatrix4::Array{Float64,6} = zeros(Float64,size(LossMatrix))
+    PzLossMatrix2::Array{Float64,6} = zeros(Float64,size(LossMatrix))
+    PzLossScaleMatrix::Array{Float64,6} = zeros(Float64,size(LossMatrix))
 
     ChunkGainMatrix3Full::Array{Float64,9} = zeros(Float64,p3_num+2,u3_num,h3_num,1,u1_num,h1_num,1,u2_num,h2_num)
     ChunkGainMatrix4Full::Array{Float64,9} = zeros(Float64,p4_num+2,u4_num,h4_num,1,u1_num,h1_num,1,u2_num,h2_num)
@@ -245,6 +270,7 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
 
     NErrMatrix = zeros(Float64,size(LossMatrix))
     EErrMatrix = zeros(Float64,size(LossMatrix))
+    PzErrMatrix = zeros(Float64,size(LossMatrix))
 
     #=@inbounds=# for p1 in axes(GainMatrix3, 4), p2 in axes(GainMatrix3,7)
 
@@ -261,8 +287,10 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
             tmp = ChunkGainMatrix3[p3,u3,h3,u1,h1,u2,h2]
             SsumN3 += tmp
             SsumE3 += tmp*E3_d[p3]
+            SsumPz3 += tmp*Pz3_d[p3]
             NGainMatrix3[p1,u1,h1,p2,u2,h2] += tmp
             EGainMatrix3[p1,u1,h1,p2,u2,h2] += tmp*E3_d[p3]
+            PzGainMatrix3[p1,u1,h1,p2,u2,h2] += tmp*Pz3_d[p3]
             end
         end
 
@@ -271,18 +299,16 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
             tmp = ChunkGainMatrix4[p4,u4,h4,u1,h1,u2,h2]
             SsumN4 += tmp
             SsumE4 += tmp*E4_d[p4]
+            SsumPz4 += tmp*Pz4_d[p4]
             NGainMatrix4[p1,u1,h1,p2,u2,h2] += tmp
             EGainMatrix4[p1,u1,h1,p2,u2,h2] += tmp*E4_d[p4]
+            PzGainMatrix4[p1,u1,h1,p2,u2,h2] += tmp*Pz4_d[p4]
             end
         end
 
         #=@inbounds=# for u1 in axes(LossMatrix, 2), h1 in axes(LossMatrix,3), u2 in axes(LossMatrix,5), h2 in axes(LossMatrix,6)
             tmp1 = ChunkLossMatrix[u1,h1,u2,h2]
-            if !Indistinguishable_12
-                tmp2 = ChunkLossMatrix[u1,h1,u2,h2]
-            else 
-                tmp2 = 0.0
-            end
+            tmp2 = !Indistinguishable_12 ? tmp1 : 0e0
             TsumN1 += tmp1
             TsumN2 += tmp2
             NLossMatrix1[p1,u1,h1,p2,u2,h2] += tmp1
@@ -290,18 +316,28 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
             if !Indistinguishable_12 # so LossMatrix2 is non-zero
                 TsumE1 += tmp1*E1_d[p1]
                 TsumE2 += tmp2*E2_d[p2]
+                TsumPz1 += tmp1*Pz1_d[p1]
+                TsumPz2 += tmp2*Pz2_d[p2]
+                tmpPzScale = abs(tmp1*Pz1_d[p1])+abs(tmp2*Pz2_d[p2])
                 ELossMatrix1[p1,u1,h1,p2,u2,h2] += tmp1*E1_d[p1]
                 ELossMatrix2[p1,u1,h1,p2,u2,h2] += tmp2*E2_d[p2]
+                PzLossMatrix1[p1,u1,h1,p2,u2,h2] += tmp1*Pz1_d[p1]
+                PzLossMatrix2[p1,u1,h1,p2,u2,h2] += tmp2*Pz2_d[p2]
             else
                 TsumE1 += tmp1*(E1_d[p1]+E2_d[p2])/2
-                TsumE2 += 0.0
+                #TsumE2 += 0.0
+                TsumPz1 += tmp1*(Pz1_d[p1]+Pz2_d[p2])/2
+                #TsumPz2 += 0.0
+                tmpPzScale = tmp1*(abs(Pz1_d[p1,u1])+abs(Pz2_d[p2,u2]))/2
                 ELossMatrix1[p1,u1,h1,p2,u2,h2] += tmp1*(E1_d[p1]+E2_d[p2])/2
-                ELossMatrix2[p1,u1,h1,p2,u2,h2] += 0.0#LossMatrix1[p1,u1,h1,p2,u2,h2]*(E1_d[p1]+E2_d[p2])/2
+                #ELossMatrix2[p1,u1,h1,p2,u2,h2] += 0.0
+                PzLossMatrix1[p1,u1,h1,p2,u2,h2] += tmp1*(Pz1_d[p1]+Pz2_d[p2])/2
+                #PzLossMatrix2[p1,u1,h1,p2,u2,h2] += 0.0
             end
+            PzLossScaleMatrix[p1,u1,h1,p2,u2,h2] += tmpPzScale
         end
 
     end
-
 
     NErrMatrix = (NGainMatrix3 .+ NGainMatrix4 .- NLossMatrix1 .- NLossMatrix2) ./ (NLossMatrix1 .+ NLossMatrix2)
     NErrList = filter(isfinite, NErrMatrix)
@@ -322,6 +358,23 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
     EErrList = filter(isfinite, EErrMatrix)
     meanEErr = sum(EErrList) / length(EErrList)
     stdE = sqrt(sum((EErrList .- meanEErr).^2)/length(EErrList))
+
+    PzResidualMatrix = PzGainMatrix3 .+ PzGainMatrix4 .- PzLossMatrix1 .- PzLossMatrix2
+    PzErrMatrix = PzResidualMatrix ./ PzLossScaleMatrix
+    PzErrList = filter(isfinite,PzErrMatrix)
+    meanPzErr = isempty(PzErrList) ? NaN : sum(PzErrList)/length(PzErrList)
+    stdPz = isempty(PzErrList) ? NaN : sqrt(sum((PzErrList .- meanPzErr).^2)/length(PzErrList))
+
+    meanAbsPzErr = isempty(PzErrList) ? NaN : sum(abs,PzErrList)/length(PzErrList)
+    rmsPzErr = isempty(PzErrList) ? NaN : sqrt(sum(abs2,PzErrList)/length(PzErrList))
+    maxAbsPzErr = isempty(PzErrList) ? NaN : maximum(abs,PzErrList)
+
+    TotalPzScale = sum(PzLossScaleMatrix)
+
+    GlobalPzErr = TotalPzScale > 0e0 ? sum(PzResidualMatrix)/TotalPzScale : NaN
+    GlobalAbsPzErr = TotalPzScale > 0e0 ? sum(abs,PzResidualMatrix)/TotalPzScale : NaN
+
+    ZeroScalePzResidual = sum(abs(PzResidualMatrix[i]) for i in eachindex(PzResidualMatrix) if iszero(PzLossScaleMatrix[i]))
 
     println("sumGainN3 = "*string(SsumN3))
     println("sumGainN4 = "*string(SsumN4))
@@ -345,10 +398,23 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
 
     println("#")
 
+    println("sumGainPz3 = "*string(SsumPz3))
+    println("sumGainPz4 = "*string(SsumPz4))
+    println("sumLossPz1 = "*string(TsumPz1))  
+    println("sumLossPz2 = "*string(TsumPz2))
+    SsumPz = SsumPz3 + SsumPz4
+    println("sumGainPz = "*string(SsumPz))
+    TsumPz = TsumPz1 + TsumPz2
+    println("sumLossPz = "*string(TsumPz))
+
+    println("#")
+
     println("errN = "*string(SsumN-TsumN))
     println("errE = "*string(SsumE-TsumE))
+    println("errPz = "*string(SsumPz-TsumPz))
     println("ratioN = "*string(SsumN/TsumN))
     println("ratioE = "*string(SsumE/TsumE))
+    println("ratioPz = "*string(SsumPz/TsumPz))
 
     println("#")
     println("mean error in N = $meanNErr")
@@ -356,6 +422,27 @@ function DoesConserve(Output::Tuple{Tuple,ZArray,ZArray,ZArray};Tuple_Output::Bo
     println("#")
     println("mean error in E = $meanEErr")
     println("std of error in E = $stdE")
+    println("#")
+    println("mean error in Pz = $meanPzErr")
+    println("std of error in Pz = $stdPz")
+
+    println("#")
+
+    println("errPz = $(sum(PzResidualMatrix))")
+    println("absErrPz = $(sum(abs,PzResidualMatrix))")
+    println("maxAbsPzResidual = $(maximum(abs,PzResidualMatrix))")
+
+    println("mean error in Pz = $meanPzErr")
+    println("std of error in Pz = $stdPz")
+    println("mean absolute error in Pz = $meanAbsPzErr")
+    println("RMS error in Pz = $rmsPzErr")
+    println("maximum absolute error in Pz = $maxAbsPzErr")
+
+    println("#")
+
+    println("global relative error in Pz = $GlobalPzErr")
+    println("global absolute relative error in Pz = $GlobalAbsPzErr")
+    println("absolute Pz residual in zero-scale states = $ZeroScalePzResidual")
 
     if Tuple_Output == true
         return NGainMatrix3, NLossMatrix1, NErrMatrix,NGainMatrix4, NLossMatrix2
