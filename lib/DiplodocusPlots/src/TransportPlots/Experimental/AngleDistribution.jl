@@ -173,7 +173,7 @@ function AngleDistributionPlot(type::Static,PhaseSpace::PhaseSpaceStruct,sol,spe
 
 end
 
-function AngleDistributionPlot(sol,species::Vector{String},PhaseSpace::PhaseSpaceStruct,type::Animated;theme=DiplodocusDark(),order::Int64=1,TimeUnits::Function=CodeToCodeUnitsTime,plot_limits=(nothing,nothing),wide=false,legend=true,angle_step::Int64=1,framerate=12,filename="AngleDistribution.mp4",figure=nothing)
+function AngleDistributionPlot(sol,species::Vector{String},PhaseSpace::PhaseSpaceStruct,type::Animated;theme=DiplodocusDark(),order::Int64=1,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),plot_limits=(nothing,nothing),wide=false,legend=true,angle_step::Int64=1,framerate=12,filename="AngleDistribution.mp4",figure=nothing)
 
     CairoMakie.activate!(inline=true) # plot in vs code window
     with_theme(theme) do
@@ -187,9 +187,12 @@ function AngleDistributionPlot(sol,species::Vector{String},PhaseSpace::PhaseSpac
         ylab = L"$\log_{10}\left(p^{%$(order)}\,\frac{\mathrm{d}N}{\mathrm{d}p\mathrm{d}V} [\text{m}^{-3}\left(m_ec\right)^{%$(order-1)}]\right)$"
     end
 
+    t_unit_string = TimeUnits[2]
+    t_unit_scale = TimeUnits[1]
+
     if isnothing(figure)
         time_idx = Observable(1) # index of the current time step
-        t = @lift(TimeUnits(sol.t[$time_idx]))
+        t = @lift(t_unit_scale * sol.t[$time_idx])
         if wide
             fig = Figure(size=(576,216)) # double column 8:3 aspect ratio
         else
@@ -203,8 +206,6 @@ function AngleDistributionPlot(sol,species::Vector{String},PhaseSpace::PhaseSpac
     end
 
     ax.limits = plot_limits
-
-    t_unit_string = TimeUnits()
                
     text!(ax,@lift("t=$(round($(t), sigdigits = 3))  "),fontsize=12pt,align=(:right,:center),space=:relative,offset=(375.0,135.0))
     text!(ax,L"%$t_unit_string",fontsize=12pt,align=(:left,:center),space=:relative,offset=(375.0,135.0))

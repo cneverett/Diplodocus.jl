@@ -3,7 +3,7 @@
 
 Returns a plot of the temperature associated with each particles distribution function as a function of time.  
 """
-function ThermalPlot(sol::OutputStruct,PhaseSpace::PhaseSpaceStruct;species::String="All",fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Function=CodeToCodeUnitsTime)
+function ThermalPlot(sol::OutputStruct,PhaseSpace::PhaseSpaceStruct;species::String="All",fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -39,7 +39,8 @@ function ThermalPlot(sol::OutputStruct,PhaseSpace::PhaseSpaceStruct;species::Str
 
     Temperature = zeros(Float64,length(sol.t))
 
-    t_unit_string = TimeUnits()
+    t_unit_string = TimeUnits[2]
+    t_unit_scale = TimeUnits[1]
 
     if t_grid == "u"
         xlab = L"$t$ $%$t_unit_string$"
@@ -80,10 +81,10 @@ function ThermalPlot(sol::OutputStruct,PhaseSpace::PhaseSpaceStruct;species::Str
 
         if t_grid == "u"
             scatterlines!(ax,TimeUnits.(sol.t),Temperature,marker = :circle,color=theme.palette.color[][mod(2*j-1,7)+1],markersize=0.0,label=name_list_plot[j])
-            xlims!(ax,TimeUnits(sol.t[1]),TimeUnits(sol.t[end]))
+            xlims!(ax,t_unit_scale*sol.t[1],t_unit_scale*sol.t[end])
         elseif t_grid == "l"
             scatterlines!(ax,log10.(TimeUnits.(sol.t)),Temperature,marker = :circle,color=theme.palette.color[][mod(2*j-1,7)+1],markersize=0.0,label=name_list_plot[j])
-            xlims!(ax,log10(TimeUnits(sol.t[1])),log10(TimeUnits(sol.t[end])))
+            xlims!(ax,log10(t_unit_scale*sol.t[1]),log10(t_unit_scale*sol.t[end]))
         end
 
     end

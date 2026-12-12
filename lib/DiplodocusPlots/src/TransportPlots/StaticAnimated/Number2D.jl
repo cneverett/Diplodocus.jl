@@ -124,7 +124,7 @@ function NumberPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruc
 
 end
 
-function NumberPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};theme=DiplodocusDark(),title=nothing,TimeUnits::Function=CodeToCodeUnitsTime,wide=false,plot_limits=(nothing,nothing),framerate::Int64=12,filename="Number2D.mp4",figure=nothing)
+function NumberPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),framerate::Int64=12,filename="Number2D.mp4",figure=nothing)
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -244,7 +244,8 @@ function NumberPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::OutputStr
     #hm = heatmap!(ax,xr_dir,yr_dir,num,colormap=theme.colormap_var)   
     hm = voronoiplot!(ax,x_points,y_points,num,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1,nan_color=:transparent)      
 
-    t_unit_string = TimeUnits()
+    t_unit_string = TimeUnits[2]
+    t_unit_scale = TimeUnits[1]
 
     Colorbar(fig[1,2],hm,label=L"$\text{num}$")
 

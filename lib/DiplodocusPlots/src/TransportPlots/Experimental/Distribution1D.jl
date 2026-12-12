@@ -20,7 +20,7 @@ Animated arguments:
 - `figure`: default is `nothing`, which creates a new figure. If a figure is provided, the plot is added to that figure instead of creating a new one, this should be of the form of a tuple of `figure` and `time_idx` from the main plot.
 - `initial`: default is `false`, if `true` causes the initial distribution to remain on the plot
 """
-function MomentumDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol,species::Vector{String},direction::String,t_idx::Int64;theme=DiplodocusDark(),order::Int64=1,TimeUnits::Function=CodeToCodeUnitsTime,thermal=false,plot_limits=(nothing,nothing),wide=false,legend=true)
+function MomentumDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol,species::Vector{String},direction::String,t_idx::Int64;theme=DiplodocusDark(),order::Int64=1,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),thermal=false,plot_limits=(nothing,nothing),wide=false,legend=true)
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -65,12 +65,12 @@ function MomentumDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,so
         zlab = L"$\left(x\,[\text{Code Units}]\right)$"
         n_dir = x_num
         grid_type = Space.x_grid
-        if grid_type == "u"
+        if grid_type isa UniformGrid
             mdir_plot = mx
             min_dir = xr[1]
             max_dir = xr[end]
             zlab = L"$\left(x\,[\text{Code Units}]\right)$"
-        elseif grid_type == "l"
+        elseif grid_type isa Log10Grid
             mdir_plot = log10.(mx)
             min_dir = log10(xr[1])
             max_dir = log10(xr[end])
@@ -84,7 +84,7 @@ function MomentumDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,so
             min_dir = yr[1]
             max_dir = yr[end]
             zlab = L"$\left(y\,[\text{Code Units}]\right)$"
-        elseif grid_type == "l"
+        elseif grid_type isa Log10Grid
             mdir_plot = log10.(my)
             min_dir = log10(yr[1])
             max_dir = log10(yr[end])
@@ -98,7 +98,7 @@ function MomentumDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,so
             min_dir = zr[1]
             max_dir = zr[end]
             zlab = L"$\left(z\,[\text{Code Units}]\right)$"
-        elseif grid_type == "l"
+        elseif grid_type isa Log10Grid
             mdir_plot = log10.(mz)
             min_dir = log10(zr[1])
             max_dir = log10(zr[end])
@@ -217,7 +217,8 @@ function MomentumDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,so
 
     end # species loop 
 
-    t_unit_string = TimeUnits()
+    t_unit_string = TimeUnits[2]
+    t_unit_scale = TimeUnits[1]
 
     if legend
         axislegend(ax,legend_elements,line_labels,position = :lt)
@@ -239,7 +240,7 @@ function MomentumDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,so
 
 end
 
-function MomentumDistributionPlot1D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol,species::Vector{String},direction::String;theme=DiplodocusDark(),order::Int64=1,TimeUnits::Function=CodeToCodeUnitsTime,thermal=false,plot_limits=(nothing,nothing),wide=false,legend=true,framerate=12,filename="MomentumDistribution1D.mp4",figure=nothing)
+function MomentumDistributionPlot1D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol,species::Vector{String},direction::String;theme=DiplodocusDark(),order::Int64=1,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),thermal=false,plot_limits=(nothing,nothing),wide=false,legend=true,framerate=12,filename="MomentumDistribution1D.mp4",figure=nothing)
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -278,12 +279,12 @@ function MomentumDistributionPlot1D(type::Animated,PhaseSpace::PhaseSpaceStruct,
         zlab = L"$\left(x\,[\text{Code Units}]\right)$"
         n_dir = x_num
         grid_type = Space.x_grid
-        if grid_type == "u"
+        if grid_type isa UniformGrid
             mdir_plot = mx
             min_dir = xr[1]
             max_dir = xr[end]
             zlab = L"$\left(x\,[\text{Code Units}]\right)$"
-        elseif grid_type == "l"
+        elseif grid_type isa Log10Grid
             mdir_plot = log10.(mx)
             min_dir = log10(xr[1])
             max_dir = log10(xr[end])
@@ -292,12 +293,12 @@ function MomentumDistributionPlot1D(type::Animated,PhaseSpace::PhaseSpaceStruct,
     elseif direction == "y"
         n_dir = y_num
         grid_type = Space.y_grid
-        if grid_type == "u"
+        if grid_type isa UniformGrid
             mdir_plot = my
             min_dir = yr[1]
             max_dir = yr[end]
             zlab = L"$\left(y\,[\text{Code Units}]\right)$"
-        elseif grid_type == "l"
+        elseif grid_type isa Log10Grid
             mdir_plot = log10.(my)
             min_dir = log10(yr[1])
             max_dir = log10(yr[end])
@@ -306,12 +307,12 @@ function MomentumDistributionPlot1D(type::Animated,PhaseSpace::PhaseSpaceStruct,
     elseif direction == "z"
         n_dir = z_num
         grid_type = Space.z_grid
-        if grid_type == "u"
+        if grid_type isa UniformGrid
             mdir_plot = mz
             min_dir = zr[1]
             max_dir = zr[end]
             zlab = L"$\left(z\,[\text{Code Units}]\right)$"
-        elseif grid_type == "l"
+        elseif grid_type isa Log10Grid
             mdir_plot = log10.(mz)
             min_dir = log10(zr[1])
             max_dir = log10(zr[end])
@@ -422,7 +423,8 @@ function MomentumDistributionPlot1D(type::Animated,PhaseSpace::PhaseSpaceStruct,
 
     end # species loop 
 
-    t_unit_string = TimeUnits()
+    t_unit_string = TimeUnits[2]
+    t_unit_scale = TimeUnits[1]
 
     if legend
         axislegend(ax,legend_elements,line_labels,position = :lt)
@@ -465,7 +467,7 @@ Animated arguments:
 - `filename`: the name of the file to save the animation to, default is "MomentumAndPolarAngleDistribution.mp4".
 
 """
-function MomentumAndPolarAngleDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol,species::String,coordinates::Tuple{Tuple{Int64,Int64,Int64},Tuple{Int64,Int64,Int64},Tuple{Int64,Int64,Int64}},time_idx::Int64;theme=DiplodocusDark(),order::Int64=1,TimeUnits::Function=CodeToCodeUnitsTime)
+function MomentumAndPolarAngleDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol,species::String,coordinates::Tuple{Tuple{Int64,Int64,Int64},Tuple{Int64,Int64,Int64},Tuple{Int64,Int64,Int64}},time_idx::Int64;theme=DiplodocusDark(),order::Int64=1,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -567,7 +569,8 @@ function MomentumAndPolarAngleDistributionPlot1D(type::Static,PhaseSpace::PhaseS
         Colorbar(fig[1,1],hm1,label=L"$\log_{10}\left(p^{%$(order)}\,\frac{\mathrm{d}N}{\mathrm{d}p\mathrm{d}u\mathrm{d}V}\,[\text{m}^{-3}\left(m_ec\right)^{%$(order-1)}]\right)$",flipaxis=false,height=Relative(0.75),tellheight=false)
     end
 
-    t_unit_string = TimeUnits()
+    t_unit_string = TimeUnits[2]
+    t_unit_scale = TimeUnits[1]
 
     pt = 4/3
     text!(ax1,L"$\log_{10}\left(p\,[m_ec]\right)$",position=(-3.05,log10(p_r[end])),rotation=pi/2,fontsize=9pt)

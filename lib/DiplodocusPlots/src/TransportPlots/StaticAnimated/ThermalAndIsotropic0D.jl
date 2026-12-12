@@ -277,7 +277,7 @@ Common keyword arguments:
 - `y_idx::Int64=1`, the y index of the spatial grid cell that you want to plot the distribution for, default is 1.
 - `z_idx::Int64=1`, the z index of the spatial grid cell that you want to plot the distribution for, default is 1.
 """
-function IsIsotropicPlot0D(sol::OutputStruct,PhaseSpace::PhaseSpaceStruct;species::String="All",fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Function=CodeToCodeUnitsTime)
+function IsIsotropicPlot0D(sol::OutputStruct,PhaseSpace::PhaseSpaceStruct;species::String="All",fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -301,7 +301,9 @@ function IsIsotropicPlot0D(sol::OutputStruct,PhaseSpace::PhaseSpaceStruct;specie
 
     SumSquaredResiduals = zeros(Float64,length(sol.t))
 
-    t_unit_string = TimeUnits()
+    t_unit_string = TimeUnits[2]
+    t_unit_scale = TimeUnits[1]
+
     if t_grid == "u"
         xlab = L"$t$ $%$t_unit_string$"
         ylab = L"SSR"
@@ -339,10 +341,10 @@ function IsIsotropicPlot0D(sol::OutputStruct,PhaseSpace::PhaseSpaceStruct;specie
 
         if t_grid == "u"
             scatterlines!(ax,TimeUnits.(sol.t),SumSquaredResiduals,marker = :circle,color=theme.palette.color[][mod(2*j-1,7)+1],markersize=0.0,label=name_list[j])
-            xlims!(ax,TimeUnits(sol.t[1]),TimeUnits(sol.t[end]))
+            xlims!(ax,t_unit_scale * sol.t[1],t_unit_scale * sol.t[end])
         elseif t_grid == "l"
             scatterlines!(ax,log10.(TimeUnits.(sol.t)),log10.(SumSquaredResiduals),marker = :circle,color=theme.palette.color[][mod(2*j-1,7)+1],markersize=0.0,label=name_list[j])
-            xlims!(ax,log10(TimeUnits(sol.t[1])),log10(TimeUnits(sol.t[end])))
+            xlims!(ax,log10(t_unit_scale * sol.t[1]),log10(t_unit_scale * sol.t[end]))
         end
 
     end

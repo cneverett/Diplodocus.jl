@@ -203,7 +203,9 @@ function MomentumDistributionPlot0D(type::Static,PhaseSpace::PhaseSpaceStruct,so
 
         # scale by order
         # f = dN/dpdudh * dpdudh therefore dN/dp = f / dp and p^order * dN/dp = f * mp^order / dp
-        @. Ther *= (meanp^(order)) / dp
+        @. Ther *= (meanp^(order)) / dp * CHAR_n
+
+        println("here")
 
         scatterlines!(ax,mp_plot,log10.(Ther),linewidth=1.0,color = theme.textcolor[],markersize=0.0,label=lab,linestyle = linestyles[species_idx])
 

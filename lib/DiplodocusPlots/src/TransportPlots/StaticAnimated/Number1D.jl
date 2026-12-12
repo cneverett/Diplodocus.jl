@@ -17,7 +17,7 @@ Common keyword arguments:
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
 - `logt=false`: If `true` time will be converted to `log10` format for plotting.
 """
-function NumberPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String},x_dir::Union{String,Int},y_dir::Union{String,Int},z_dir::Union{String,Int};fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Function=CodeToCodeUnitsTime,step::Int=1,wide=false,logt::Bool=false,plot_limits=(nothing,nothing))
+function NumberPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String},x_dir::Union{String,Int},y_dir::Union{String,Int},z_dir::Union{String,Int};fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),step::Int=1,wide=false,logt::Bool=false,plot_limits=(nothing,nothing))
 
     @assert (x_dir != "dir" && y_dir != "dir") || (y_dir != "dir" && z_dir != "dir") || (x_dir != "dir" && z_dir != "dir") "More than one coordinate direction cannot be the plot direction"
 
@@ -53,27 +53,27 @@ function NumberPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruc
         xlab = L"$x\,[\text{Code Units}]$"
         n_dir = x_num
         grid_type = Spacetime.x_grid
-        if grid_type == "u"
+        if grid_type isa UniformGrid
             mdir_plot = mx
-        elseif grid_type == "l"
+        elseif grid_type isa Log10Grid
             mdir_plot = log10.(mx)
         end
     elseif y_dir == "dir"
         xlab = L"$y\,[\text{Code Units}]$"
         n_dir = y_num
         grid_type = Spacetime.y_grid
-        if grid_type == "u"
+        if grid_type isa UniformGrid
             mdir_plot = my
-        elseif grid_type == "l"
+        elseif grid_type isa Log10Grid
             mdir_plot = log10.(my)
         end
     elseif z_dir == "dir"
         xlab = L"$z\,[\text{Code Units}]$"
         n_dir = z_num
         grid_type = Spacetime.z_grid
-        if grid_type == "u"
+        if grid_type isa UniformGrid
             mdir_plot = mz
-        elseif grid_type == "l"
+        elseif grid_type isa Log10Grid
             mdir_plot = log10.(mz)
         end
     end
@@ -201,7 +201,7 @@ function NumberPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruc
                                 num[z] += N * dx[x] / sum(dx) 
                             end
                         else
-                            num[z] += N * dx[x] * dy[y] / (sum(dx)*sum(yz))
+                            num[z] += N * dx[x] * dy[y] / (sum(dx)*sum(dy))
                         end
                     end
 

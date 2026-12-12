@@ -14,7 +14,7 @@ module DiplodocusPlots
 
     # 1D plots
     export VelocityZPlot1D, PressurePlot1D, TemperaturePlot1D
-    export NumberPlot1D, NumberDensityPlot1D
+    export NumberPlot1D, NumberDensityPlot1D, DensityPlot1D
     #export MomentumDistributionPlot1D, MomentumAndPolarAngleDistributionPlot1D
 
     # 2D plots
