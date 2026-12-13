@@ -227,16 +227,16 @@ function GainLossAzimuthalSymmetryMatrixBinaryChunk!(GainMatrix3::AbstractArray{
     num_sections123 = lcm(num_h1,num_h2,num_h3) # number of sections to divide the azimuthal bins into for averaging
     num_sections124 = lcm(num_h1,num_h2,num_h4) # number of sections to divide the azimuthal bins into for averaging
 
-    num_sec123divnum_h1 = num_sections123 / num_h1
-    num_sec123divnum_h2 = num_sections123 / num_h2
-    num_sec123divnum_h3 = num_sections123 / num_h3
+    num_sec123divnum_h1 = num_sections123 ÷ num_h1
+    num_sec123divnum_h2 = num_sections123 ÷ num_h2
+    num_sec123divnum_h3 = num_sections123 ÷ num_h3
 
-    num_sec124divnum_h1 = num_sections124 / num_h1
-    num_sec124divnum_h2 = num_sections124 / num_h2
-    num_sec124divnum_h4 = num_sections124 / num_h4
+    num_sec124divnum_h1 = num_sections124 ÷ num_h1
+    num_sec124divnum_h2 = num_sections124 ÷ num_h2
+    num_sec124divnum_h4 = num_sections124 ÷ num_h4
 
-    num_sec12divnum_h1 = num_sections12 / num_h1
-    num_sec12divnum_h2 = num_sections12 / num_h2
+    num_sec12divnum_h1 = num_sections12 ÷ num_h1
+    num_sec12divnum_h2 = num_sections12 ÷ num_h2
 
     # Particle 3 Gain terms
     @inbounds for u2 in axes(GainMatrix3,6), u1 in axes(GainMatrix3,4), u3 in axes(GainMatrix3,2), p3 in axes(GainMatrix3,1)
@@ -248,9 +248,9 @@ function GainLossAzimuthalSymmetryMatrixBinaryChunk!(GainMatrix3::AbstractArray{
 
             for h in 1:num_sections123
 
-                h1 = mod(floor(Int64, h / (num_sec123divnum_h1)),num_h1) + 1
-                h2 = mod(floor(Int64, (h+off2) / (num_sec123divnum_h2)),num_h2) + 1
-                h3 = mod(floor(Int64, (h+off3) / (num_sec123divnum_h3)),num_h3) + 1
+                h1 = mod((h-1) ÷ num_sec123divnum_h1,num_h1) + 1
+                h2 = mod((h-1+off2) ÷ num_sec123divnum_h2,num_h2) + 1
+                h3 = mod((h-1+off3) ÷ num_sec123divnum_h3,num_h3) + 1
 
                 tmp_matrix += GainMatrix3[p3,u3,h3,u1,h1,u2,h2] * GainWeights3[p3,u3,h3,u1,h1,u2,h2]
                 tmp_weight += GainWeights3[p3,u3,h3,u1,h1,u2,h2]
@@ -261,9 +261,9 @@ function GainLossAzimuthalSymmetryMatrixBinaryChunk!(GainMatrix3::AbstractArray{
 
             for h in 1:num_sections123
 
-                h1 = mod(floor(Int64, h / (num_sec123divnum_h1)),num_h1) + 1
-                h2 = mod(floor(Int64, (h+off2) / (num_sec123divnum_h2)),num_h2) + 1
-                h3 = mod(floor(Int64, (h+off3) / (num_sec123divnum_h3)),num_h3) + 1
+                h1 = mod((h-1) ÷ num_sec123divnum_h1,num_h1) + 1
+                h2 = mod((h-1+off2) ÷ num_sec123divnum_h2,num_h2) + 1
+                h3 = mod((h-1+off3) ÷ num_sec123divnum_h3,num_h3) + 1
 
                 GainMatrix3[p3,u3,h3,u1,h1,u2,h2] = val # average over number of sections/rotations times weight of each section
                 if m3 == m4 # no need to recalculate average if same mass
@@ -287,9 +287,9 @@ function GainLossAzimuthalSymmetryMatrixBinaryChunk!(GainMatrix3::AbstractArray{
 
                 for h in 1:num_sections124
 
-                    h1 = mod(floor(Int64, h / (num_sec124divnum_h1)),num_h1) + 1
-                    h2 = mod(floor(Int64, (h+off2) / (num_sec124divnum_h2)),num_h2) + 1
-                    h4 = mod(floor(Int64, (h+off4) / (num_sec124divnum_h4)),num_h4) + 1
+                    h1 = mod((h-1) ÷ num_sec124divnum_h1,num_h1) + 1
+                    h2 = mod((h-1+off2) ÷ num_sec124divnum_h2,num_h2) + 1
+                    h4 = mod((h-1+off4) ÷ num_sec124divnum_h4,num_h4) + 1
 
                     tmp_matrix += GainMatrix4[p4,u4,h4,u1,h1,u2,h2] * GainWeights4[p4,u4,h4,u1,h1,u2,h2]
                     tmp_weight += GainWeights4[p4,u4,h4,u1,h1,u2,h2]
@@ -300,9 +300,9 @@ function GainLossAzimuthalSymmetryMatrixBinaryChunk!(GainMatrix3::AbstractArray{
 
                 for h in 1:num_sections124 # loop over the maximum number of azimuthal bins for the particles
 
-                    h1 = mod(floor(Int64, h / (num_sec124divnum_h1)),num_h1) + 1
-                    h2 = mod(floor(Int64, (h+off2) / (num_sec124divnum_h2)),num_h2) + 1
-                    h4 = mod(floor(Int64, (h+off4) / (num_sec124divnum_h4)),num_h4) + 1
+                    h1 = mod((h-1) ÷ num_sec124divnum_h1,num_h1) + 1
+                    h2 = mod((h-1+off2) ÷ num_sec124divnum_h2,num_h2) + 1
+                    h4 = mod((h-1+off4) ÷ num_sec124divnum_h4,num_h4) + 1
 
                     GainMatrix4[p4,u4,h4,u1,h1,u2,h2] = val # average over number of sections/rotations times weight of each section
 
@@ -315,7 +315,7 @@ function GainLossAzimuthalSymmetryMatrixBinaryChunk!(GainMatrix3::AbstractArray{
     end
 
     # Particle Loss Terms
-    @inbounds for u2 in axes(LossMatrix,3) , u1 in axes(LossMatrix,2)
+    @inbounds for u2 in axes(LossMatrix,3) , u1 in axes(LossMatrix,1)
 
         for off2 in 0:num_sections12-1 # loop over the maximum number of azimuthal bins for the particles
 
@@ -324,8 +324,8 @@ function GainLossAzimuthalSymmetryMatrixBinaryChunk!(GainMatrix3::AbstractArray{
 
             for h in 1:num_sections12
 
-                h1 = mod(floor(Int64, h / (num_sec12divnum_h1)),num_h1) + 1
-                h2 = mod(floor(Int64, (h+off2) / (num_sec12divnum_h2)),num_h2) + 1
+                h1 = mod((h-1) ÷ num_sec12divnum_h1,num_h1) + 1
+                h2 = mod((h-1+off2) ÷ num_sec12divnum_h2,num_h2) + 1
 
                 tmp_matrix += LossMatrix[u1,h1,u2,h2] * LossTally[u1,h1,u2,h2] # LossMatrix2 is just a permutation of LossMatrix1 so we only need to sum over one of them
                 tmp_weight += LossTally[u1,h1,u2,h2]
@@ -336,8 +336,8 @@ function GainLossAzimuthalSymmetryMatrixBinaryChunk!(GainMatrix3::AbstractArray{
 
             for h in 1:num_sections12 # loop over the maximum number of azimuthal bins for the particles
 
-                h1 = mod(floor(Int64, h / (num_sec12divnum_h1)),num_h1) + 1
-                h2 = mod(floor(Int64, (h+off2) / (num_sec12divnum_h2)),num_h2) + 1
+                h1 = mod((h-1) ÷ num_sec12divnum_h1,num_h1) + 1
+                h2 = mod((h-1+off2) ÷ num_sec12divnum_h2,num_h2) + 1
 
                 LossMatrix[u1,h1,u2,h2] = val # average over number of sections/rotations times weight of each section
 
