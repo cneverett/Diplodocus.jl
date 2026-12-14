@@ -1001,8 +1001,7 @@ function GainCorrectionChunk_Experimental!(Parameters::Tuple{String, String, Str
     size(GainMatrix3)[1:3] == size(free3) || throw(DimensionMismatch("gain 3 workspace"))
     size(GainMatrix4)[1:3] == size(free4) || throw(DimensionMismatch("gain 4 workspace"))
     for d in 4:7
-        axes(GainMatrix3,d) == axes(GainMatrix4,d) == axes(LossMatrix,d-3) ||
-            throw(DimensionMismatch("incoming axes"))
+        axes(GainMatrix3,d) == axes(GainMatrix4,d) == axes(LossMatrix,d-3) || throw(DimensionMismatch("incoming axes"))
     end
 
     num_right = num_wrong = num_zero = num_support = num_removed = 0
@@ -1052,8 +1051,7 @@ function GainCorrectionChunk_Experimental!(Parameters::Tuple{String, String, Str
         total_loss += LossN
         if LossN == 0.0
             # As before, zero loss must correspond to zero gain.
-            all(iszero,GainMatrix3Filtered) && all(iszero,GainMatrix4Filtered) ||
-                error("Nonzero gain with zero loss at p1=$p1,p2=$p2,u1=$u1,u2=$u2,h1=$h1,h2=$h2")
+            all(iszero,GainMatrix3Filtered) && all(iszero,GainMatrix4Filtered) || error("Nonzero gain with zero loss at p1=$p1,p2=$p2,u1=$u1,u2=$u2,h1=$h1,h2=$h2")
             num_zero += 1
             continue
         end
