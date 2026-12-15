@@ -118,8 +118,8 @@
             num_Init = zeros(Float64,y_num)
             fill!(num_Init,NaN)
             for i in 3:y_num
-                ρ = PhaseSpace.Grids.yr[i]*PhaseSpace.Grids.zr[i]
-                num_Init[i] = log10(ne0 * (ρ/2)^(-αn))
+                ρ = PhaseSpace.Grids.yr[i]*PhaseSpace.Grids.zr[i] * x_units_scale
+                num_Init[i] = log10(ne0 * (ρ)^(-αn)) # assumes \rho now in r_g
             end
             scatterlines!(ax,pos,num_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
             push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[3],linewidth = 2.0))
@@ -255,8 +255,8 @@
             T_Init = zeros(Float64,y_num)
             fill!(T_Init,NaN)
             for i in 3:y_num
-                ρ = PhaseSpace.Grids.yr[i]*PhaseSpace.Grids.zr[i]
-                T_Init[i] = log10(Te0 * (ρ/2)^(-αT))
+                ρ = PhaseSpace.Grids.yr[i]*PhaseSpace.Grids.zr[i] * x_units_scale
+                T_Init[i] = log10(Te0 * (ρ)^(-αT)) # assumes \rho now in r_g
             end
             scatterlines!(ax,pos,T_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
             push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[3],linewidth = 2.0))
