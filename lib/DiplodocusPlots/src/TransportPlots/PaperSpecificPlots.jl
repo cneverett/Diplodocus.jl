@@ -8,7 +8,7 @@
 
     Returns a plot of the number density of a `species` along the equatorial plane (z=0 in cylindrical coordinates) as a function of time.
     """
-    function EquatorialNumberDensityPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String};fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),legend::Bool=true)
+    function EquatorialNumberDensityPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String};fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),legend::Bool=true,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),Fiducial::Bool=false,Fiducial_parameters::Tuple{Float64,Float64,string}=(1.0,1.0,"Fiducial"))
 
         @assert PhaseSpace.Spacetime.coordinates isa DiplodocusTransport.Paraboloidal "This plot is only designed currently for Paraboloidal coordinates"
 
@@ -30,6 +30,9 @@
         my = Grids.my
         mz = Grids.mz
 
+        x_units_scale = x_units[1]
+        x_units_string = x_units[2]
+
         CHAR_n = PhaseSpace.Characteristic.CHAR_number_density
 
         if wide
@@ -39,7 +42,7 @@
         end
         ylab = L"$\log_{10}\left(n\, \left[\text{m}^{-3}\right]\right)$"
 
-        xlab = L"$\log_{10}\left(\rho\, \left[r_\text{s}\right]\right)$"
+        xlab = L"$\log_{10}\left(\rho\, \left[%$(x_units_string)\right]\right)$"
 
         ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
         ax.limits = plot_limits
@@ -79,7 +82,7 @@
 
             for space_idx in 1:y_num
 
-                ρ = my[space_idx] * mz[space_idx] # radial coordinate
+                ρ = my[space_idx] * mz[space_idx] * x_unit_scale # radial coordinate scaled
 
                 Nᵃ = Float64.(DiplodocusTransport.FourFlow(sol.f[t_idx],PhaseSpace,species_index;x_idx=1,y_idx=space_idx,z_idx=space_idx))
                 #Ua = HydroFourVelocity(Na)
@@ -108,21 +111,20 @@
 
         # analytic solution for comparison 
 
-        # Fiducual RIAF parameters of the M87 accretion flow
-        ne0 = 1e10 # m^-3
-        Te0 = 1e11 # K
-        αn = 1.5
-        αT = 0.84
-        num_Init = zeros(Float64,y_num)
-        fill!(num_Init,NaN)
-        for i in 3:y_num
-            ρ = PhaseSpace.Grids.yr[i]*PhaseSpace.Grids.zr[i]
-            num_Init[i] = log10(ne0 * (ρ/2)^(-αn))
+        if Fiducial
+            # Fiducial RIAF parameters of the M87 accretion flow
+            ne0 = Fiducial_parameters[1] # m^-3
+            αn = Fiducial_parameters[2]
+            num_Init = zeros(Float64,y_num)
+            fill!(num_Init,NaN)
+            for i in 3:y_num
+                ρ = PhaseSpace.Grids.yr[i]*PhaseSpace.Grids.zr[i]
+                num_Init[i] = log10(ne0 * (ρ/2)^(-αn))
+            end
+            scatterlines!(ax,pos,num_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
+            push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[3],linewidth = 2.0))
+            push!(line_labels,L"%$(Fiducial_parameters[3])")
         end
-        scatterlines!(ax,pos,num_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
-        push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[3],linewidth = 2.0))
-        push!(line_labels,L"\text{Eq.}\,5.8")
-
         
         if legend
             axislegend(ax,legend_elements,line_labels,position = :rt)
@@ -139,7 +141,7 @@
 
     Returns a plot of the temperature of the momentum distribution of a `species` along the equatorial plane (z=0 in cylindrical coordinates) as a function of time.
     """
-    function EquatorialTemperaturePlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String};fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),legend::Bool=true)
+    function EquatorialTemperaturePlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String};fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),legend::Bool=true,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),Fiducial::Bool=false,Fiducial_parameters::Tuple{Float64,Float64,string}=(1.0,1.0,"Fiducial"))
 
         @assert PhaseSpace.Spacetime.coordinates isa DiplodocusTransport.Paraboloidal "This plot is only designed currently for Paraboloidal coordinates"
 
@@ -161,6 +163,9 @@
         my = Grids.my
         mz = Grids.mz
 
+        x_units_scale = x_units[1]
+        x_units_string = x_units[2]
+
         CHAR_n = PhaseSpace.Characteristic.CHAR_number_density
 
         if wide
@@ -170,7 +175,7 @@
         end
         ylab = L"$\log_{10}\left(T\, \left[\text{K}\right]\right)$"
 
-        xlab = L"$\log_{10}\left(\rho\, \left[r_\text{s}\right]\right)$"
+        xlab = L"$\log_{10}\left(\rho\, \left[%$(x_units_string)\right]\right)$"
 
         ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
         ax.limits = plot_limits
@@ -210,7 +215,7 @@
 
             for space_idx in 1:y_num
 
-                ρ = my[space_idx] * mz[space_idx] # radial coordinate
+                ρ = my[space_idx] * mz[space_idx] * x_units_scale # radial coordinate scaled
 
                 Nᵃ = Float64.(DiplodocusTransport.FourFlow(sol.f[t_idx],PhaseSpace,species_index;x_idx=1,y_idx=space_idx,z_idx=space_idx))
                 #Ua = HydroFourVelocity(Na)
@@ -243,21 +248,20 @@
 
         # analytic solution for comparison 
 
-        # Fiducual RIAF parameters of the M87 accretion flow
-        ne0 = 1e10 # m^-3
-        Te0 = 1e11 # K
-        αn = 1.5
-        αT = 0.84
-        T_Init = zeros(Float64,y_num)
-        fill!(T_Init,NaN)
-        for i in 3:y_num
-            ρ = PhaseSpace.Grids.yr[i]*PhaseSpace.Grids.zr[i]
-            T_Init[i] = log10(Te0 * (ρ/2)^(-αT))
+        if Fiducial
+            # Fiducial RIAF parameters of the M87 accretion flow
+            Te0 = Fiducial_parameters[1] # K
+            αT = Fiducial_parameters[2] 
+            T_Init = zeros(Float64,y_num)
+            fill!(T_Init,NaN)
+            for i in 3:y_num
+                ρ = PhaseSpace.Grids.yr[i]*PhaseSpace.Grids.zr[i]
+                T_Init[i] = log10(Te0 * (ρ/2)^(-αT))
+            end
+            scatterlines!(ax,pos,T_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
+            push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[3],linewidth = 2.0))
+            push!(line_labels,L"%$(Fiducial_parameters[3])")
         end
-        scatterlines!(ax,pos,T_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
-        push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[3],linewidth = 2.0))
-        push!(line_labels,L"\text{Eqs.}\,5.8\text{ and }5.9")
-
         
         if legend
             axislegend(ax,legend_elements,line_labels,position = :rt)
@@ -274,7 +278,7 @@
 
     Returns a plot of the momentum distribution of a `species` along the equatorial plane (z=0 in cylindrical coordinates) as a function of time.
     """
-    function EquatorialPlaneMomentumDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol,species::Vector{String};theme=DiplodocusDark(),order::Int64=1,thermal=false,plot_limits=(nothing,nothing),wide=false,legend=true)
+    function EquatorialPlaneMomentumDistributionPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol,species::Vector{String};theme=DiplodocusDark(),order::Int64=1,thermal=false,plot_limits=(nothing,nothing),wide=false,legend=true,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
         CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -298,6 +302,9 @@
         xr = Grids.xr
         yr = Grids.yr
         zr = Grids.zr
+
+        x_units_scale = x_units[1]
+        x_units_string = x_units[2]
 
         if wide
             fig = Figure(size=(576,234)) # double column 8:3 aspect ratio
@@ -323,7 +330,7 @@
             order_power = order
         end
 
-        zlab = L"$\log_{10}\left(\rho\,[r_\text{s}]\right)$"
+        zlab = L"$\log_{10}\left(\rho\, \left[%$(x_units_string)\right]\right)$"
 
         ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect(),xticks=-20:5:20,yticks=-20:5:20)
         ax.limits = plot_limits
@@ -381,7 +388,7 @@
 
             for space_idx in 1:y_num
 
-                ρ = my[space_idx] * mz[space_idx] # radial coordinate
+                ρ = my[space_idx] * mz[space_idx] * x_units_scale # radial coordinate scaled
 
                 f1D .= copy(LocationSpeciesToStateVector(sol.f[t_idx],PhaseSpace,species_index=species_index,x_idx=1,y_idx=space_idx,z_idx=space_idx))
 
@@ -450,7 +457,7 @@
 
     ####### 3 solution Bulk Gamma comparisons #######
 
-    function BulkGamma3SolPlot2D(type::Static,PhaseSpaces::Tuple{PhaseSpaceStruct,PhaseSpaceStruct,PhaseSpaceStruct},sols::Tuple{OutputStruct,OutputStruct,OutputStruct},species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),gamma_sign::Bool=true,gamma_z::Bool=false,obs_frame::Bool=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+    function BulkGamma3SolPlot2D(type::Static,PhaseSpaces::Tuple{PhaseSpaceStruct,PhaseSpaceStruct,PhaseSpaceStruct},sols::Tuple{OutputStruct,OutputStruct,OutputStruct},species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),gamma_sign::Bool=true,gamma_z::Bool=false,obs_frame::Bool=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
         surface_string = surface[1]
         surface_index = surface[2]
@@ -475,13 +482,18 @@
         yr_sim = Grids.yr
         zr_sim = Grids.zr
 
+        x_units_scale = x_units[1]
+        x_units_string = x_units[2]
+        y_units_scale = y_units[1]
+        y_units_string = y_units[2]
+
         if wide
             fig = Figure(size=figsize) # double column 8:3 aspect ratio
         else
             fig = Figure() # default single column 4:3 aspect ratio
         end
 
-        xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+        xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
         ax1 = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
         ax1.limits = plot_limits
@@ -537,76 +549,68 @@
 
             pos_sim[1] = t
 
-        for x_plot_idx in 1:nx_dir, y_plot_idx in 1:ny_dir
+            for x_plot_idx in 1:nx_dir, y_plot_idx in 1:ny_dir
 
-            (x,y,z) = PlotIndexTransform2D!(x_plot_idx,y_plot_idx,surface,sim_coordinates,coordinates)
+                (x,y,z) = PlotIndexTransform2D!(x_plot_idx,y_plot_idx,surface,sim_coordinates,coordinates)
 
-            # TODO: add sub sampling of plot points
-            pos_sim[2] = mx_sim[x]
-            pos_sim[3] = my_sim[y]
-            pos_sim[4] = mz_sim[z]
+                # TODO: add sub sampling of plot points
+                pos_sim[2] = mx_sim[x]
+                pos_sim[3] = my_sim[y]
+                pos_sim[4] = mz_sim[z]
 
-            MetricComponents!(pos_sim,g,metric,sim_coordinates)
+                MetricComponents!(pos_sim,g,metric,sim_coordinates)
 
-            CoordinateTransform!(pos_sim,pos_plot,sim_coordinates,coordinates)
+                CoordinateTransform!(pos_sim,pos_plot,sim_coordinates,coordinates)
 
-            InverseTetradComponents!(pos_sim,inve_sim,metric,sim_coordinates,tetrad)
-            TetradComponents!(pos_sim,e_sim,metric,sim_coordinates,tetrad)
-            TetradComponents!(pos_plot,e_plot,metric,coordinates,StationaryObserverTetrad())
-            InverseTetradComponents!(pos_plot,inve_plot,metric,coordinates,StationaryObserverTetrad())
+                InverseTetradComponents!(pos_sim,inve_sim,metric,sim_coordinates,tetrad)
+                TetradComponents!(pos_sim,e_sim,metric,sim_coordinates,tetrad)
+                TetradComponents!(pos_plot,e_plot,metric,coordinates,StationaryObserverTetrad())
+                InverseTetradComponents!(pos_plot,inve_plot,metric,coordinates,StationaryObserverTetrad())
 
-            Nᵃ_sim = Float64.(FourFlow(sol.f[time_idx],PhaseSpace,species_index;x_idx=x,y_idx=y,z_idx=z))
-            if obs_frame     
-                Nᵃ_sim = Float64[1.0,0.0,0.0,0.0]  # for testing
-            end
-            n = ScalarNumberDensity(Nᵃ_sim,Uₐ)
+                Nᵃ_sim = Float64.(FourFlow(sol.f[time_idx],PhaseSpace,species_index;x_idx=x,y_idx=y,z_idx=z))
+                if obs_frame     
+                    Nᵃ_sim = Float64[1.0,0.0,0.0,0.0]  # for testing
+                end
+                n = ScalarNumberDensity(Nᵃ_sim,Uₐ)
 
-            if n != 0.0
-                Vᵇ = HydroFourVelocity(Nᵃ_sim)
-                CoordinateBasisTransform!(e_sim' * Vᵇ,Vᵇ,pos_sim,sim_coordinates,coordinates)
-                Vᵃ = inve_plot' * Vᵇ # transform to stationary tetrad frame
-                if gamma_z # static observed z component of bulk gamma
-                    if gamma_sign
-                        βz = Vᵃ[4]/Vᵃ[1]
-                        Γ = 1/sqrt(1 - βz^2) * sign(Vᵃ[4]) # bulk gamma with sign of velocity to distinguish inflow vs outflow
+                if n != 0.0
+                    Vᵇ = HydroFourVelocity(Nᵃ_sim)
+                    CoordinateBasisTransform!(e_sim' * Vᵇ,Vᵇ,pos_sim,sim_coordinates,coordinates)
+                    Vᵃ = inve_plot' * Vᵇ # transform to stationary tetrad frame
+                    if gamma_z # static observed z component of bulk gamma
+                        if gamma_sign
+                            βz = Vᵃ[4]/Vᵃ[1]
+                            Γ = 1/sqrt(1 - βz^2) * sign(Vᵃ[4]) # bulk gamma with sign of velocity to distinguish inflow vs outflow
+                        else
+                            βz = Vᵃ[4]/Vᵃ[1]
+                            Γ = 1/sqrt(1 - βz^2) # bulk gamma without sign, so all flow contributes positively
+                        end
                     else
-                        βz = Vᵃ[4]/Vᵃ[1]
-                        Γ = 1/sqrt(1 - βz^2) # bulk gamma without sign, so all flow contributes positively
+                        if gamma_sign
+                            Γ = (-transpose(Uₐ) * Vᵃ) * sign(Vᵃ[4]) # bulk gamma with sign of velocity to distinguish inflow vs outflow
+                        else
+                            Γ = -transpose(Uₐ) * Vᵃ # bulk gamma without sign, so all flow contributes positively
+                        end
                     end
                 else
-                    if gamma_sign
-                        Γ = (-transpose(Uₐ) * Vᵃ) * sign(Vᵃ[4]) # bulk gamma with sign of velocity to distinguish inflow vs outflow
-                    else
-                        Γ = -transpose(Uₐ) * Vᵃ # bulk gamma without sign, so all flow contributes positively
-                    end
+                    Γ = NaN
                 end
-            else
-                Γ = NaN
+
+                println("Γ = $Γ at (x,y,z) = ($x,$y,$z)")
+
+                Gamma[x_plot_idx,y_plot_idx] += Γ
+                if surface_string == "xy"
+                    x_points[x_plot_idx,y_plot_idx] = pos_plot[2]
+                    y_points[x_plot_idx,y_plot_idx] = pos_plot[3]
+                elseif surface_string == "yz"
+                    x_points[x_plot_idx,y_plot_idx] = pos_plot[3]
+                    y_points[x_plot_idx,y_plot_idx] = pos_plot[4]
+                elseif surface_string == "xz"
+                    x_points[x_plot_idx,y_plot_idx] = pos_plot[2]
+                    y_points[x_plot_idx,y_plot_idx] = pos_plot[4]
+                end
+
             end
-
-            println("Γ = $Γ at (x,y,z) = ($x,$y,$z)")
-
-            Gamma[x_plot_idx,y_plot_idx] += Γ
-            if surface_string == "xy"
-                x_points[x_plot_idx,y_plot_idx] = pos_plot[2]
-                y_points[x_plot_idx,y_plot_idx] = pos_plot[3]
-            elseif surface_string == "yz"
-                x_points[x_plot_idx,y_plot_idx] = pos_plot[3]
-                y_points[x_plot_idx,y_plot_idx] = pos_plot[4]
-            elseif surface_string == "xz"
-                x_points[x_plot_idx,y_plot_idx] = pos_plot[2]
-                y_points[x_plot_idx,y_plot_idx] = pos_plot[4]
-            end
-
-        end
-
-        pos_sim_min = [t,xr_sim[1],yr_sim[1],zr_sim[1]]
-        pos_sim_max = [t,xr_sim[end],yr_sim[end],zr_sim[end]]
-        pos_plot_min = zeros(Float64,4)
-        pos_plot_max = zeros(Float64,4)
-        CoordinateTransform!(pos_sim_min,pos_plot_min,sim_coordinates,coordinates)
-        CoordinateTransform!(pos_sim_max,pos_plot_max,sim_coordinates,coordinates)
-
 
         end # sols
 
@@ -615,8 +619,11 @@
         println("colrange = $colrange")
         println("Gamma1 = $Gamma1")
         println("Gamma2 = $Gamma2")
-
         println("Gamma3 = $Gamma3")
+
+        # scale x and y points 
+        x_points .*= x_units_scale 
+        y_points .*= y_units_scale
 
         #hm = heatmap!(ax,xr_dir,yr_dir,Gamma,colormap=theme.colormap_var)  
         hm1 = voronoiplot!(ax1,x_points,y_points,Gamma1,colormap=theme.colormap_var,show_generators=false,strokewidth=0.0,colorrange=colrange)       
@@ -635,7 +642,7 @@
 
     end
 
-    function BulkGammaDecomp3SolPlot2D(type::Static,PhaseSpaces::Tuple{PhaseSpaceStruct,PhaseSpaceStruct,PhaseSpaceStruct},sols::Tuple{OutputStruct,OutputStruct,OutputStruct},species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),gamma_sign::Bool=true,gamma_z::Bool=false,obs_frame::Bool=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+    function BulkGammaDecomp3SolPlot2D(type::Static,PhaseSpaces::Tuple{PhaseSpaceStruct,PhaseSpaceStruct,PhaseSpaceStruct},sols::Tuple{OutputStruct,OutputStruct,OutputStruct},species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),gamma_sign::Bool=true,gamma_z::Bool=false,obs_frame::Bool=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),z_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
         surface_string = surface[1]
         surface_index = surface[2]
@@ -660,15 +667,22 @@
         yr_sim = Grids.yr
         zr_sim = Grids.zr
 
+        x_units_scale = x_units[1]
+        x_units_string = x_units[2]
+        y_units_scale = y_units[1]
+        y_units_string = y_units[2]
+        z_units_scale = z_units[1]
+        z_units_string = z_units[2]
+
         if wide
             fig = Figure(size=figsize) # double column 8:3 aspect ratio
         else
             fig = Figure() # default single column 4:3 aspect ratio
         end
 
-        xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+        xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
-        xlab = L"$z\,\left[r_\text{s}\right]$"
+        xlab = L"$z\,\left[%$(z_units_string)\right]$"
         ylab1 = L"$\text{Lorentz factor}$"
         ylab2 = L"$\xi$"
 
@@ -820,6 +834,9 @@
 
         end
 
+            # scale z points 
+            z_points .*= z_units_scale
+
             if y_plot_idx == 2
                 scatterlines!(ax1_j,z_points,Gamma,color=color,linewidth=2.0,markersize=0.0)
                 scatterlines!(ax1_j,z_points,gamma,color=color,linewidth=2.0,markersize=0.0,linestyle=:dash)
@@ -847,7 +864,7 @@
     ################ Jet Loading Plot ########################
     ##########################################################
 
-    function JetLoadingPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,theme=DiplodocusDark(),NumDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),EngDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),perparticle::Bool=false,plot_limits=(nothing,nothing),log_num_dens=false,log_eng_dens=false,figsize::Tuple{Int64,Int64}=(576,216),comoving::Bool=false,x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+    function JetLoadingPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,theme=DiplodocusDark(),NumDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),EngDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),perparticle::Bool=false,plot_limits=(nothing,nothing),log_num_dens=false,log_eng_dens=false,figsize::Tuple{Int64,Int64}=(576,216),comoving::Bool=false,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
         CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -870,6 +887,11 @@
         yr_sim = Grids.yr
         zr_sim = Grids.zr
 
+        x_units_scale = x_units[1]
+        x_units_string = x_units[2]
+        y_units_scale = y_units[1]
+        y_units_string = y_units[2]
+
         numden_unit_string = NumDenUnits[2]
         numden_unit_scale = NumDenUnits[1]
 
@@ -878,7 +900,7 @@
 
         fig = Figure(size=figsize) 
 
-        xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+        xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
         axnumpho = Axis(fig[1,2],xlabel=xlab,ylabel=ylab,aspect=DataAspect(),xreversed=true)
         axnumpho.limits = plot_limits
@@ -984,6 +1006,10 @@
                 replace!(eng, -Inf => NaN)
             end
 
+            # scale x and y points 
+            x_points .*= x_units_scale 
+            y_points .*= y_units_scale
+
             # number plot
             hm = voronoiplot!(axnumpho,x_points,y_points,num,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1)       
 
@@ -1070,6 +1096,10 @@
                 eng = log10.(eng)
                 replace!(eng, -Inf => NaN)
             end
+
+            # scale x and y points 
+            x_points .*= x_units_scale 
+            y_points .*= y_units_scale
 
             # number plot
             hm = voronoiplot!(axnumele,x_points,y_points,num,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1)       

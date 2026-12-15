@@ -15,13 +15,13 @@ Common keyword arguments:
 - `theme=DiplodocusDark()`: the colour theme to use for the plot, can be either `DiplodocusDark()` for dark mode or `DiplodocusLight()` for light mode.
 - `plot_limits=(nothing,nothing)`: the limits of the x and y axes, default sets the limits automatically based on the data.
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
-- `x_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
-- `y_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
+- `x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the x axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the x axis units.
+- `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 - `gamma_sign::Bool=true`: If `true`, the output values will be signed based on the sign of the local momentum space `z` velocity.
 - `gamma_z::Bool=false`: If `true`, only the component of the bulk gamma with respect to the global coordinate `z` direction will be plotted. 
 - `obs_frame::Bool=false`: If `true` the anisotropy of the local momentum distribution is ignored and the bulk velocity of the local observer frame itself if plotted.
 """
-function BulkGammaPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),gamma_sign::Bool=true,gamma_z::Bool=false,obs_frame::Bool=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+function BulkGammaPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),gamma_sign::Bool=true,gamma_z::Bool=false,obs_frame::Bool=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     surface_string = surface[1]
     surface_index = surface[2]
@@ -44,13 +44,18 @@ function BulkGammaPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputSt
     yr_sim = Grids.yr
     zr_sim = Grids.zr
 
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
+
     if wide
         fig = Figure(size=figsize) # double column 8:3 aspect ratio
     else
         fig = Figure() # default single column 4:3 aspect ratio
     end
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
     ax.limits = plot_limits
@@ -138,12 +143,9 @@ function BulkGammaPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputSt
 
     end
 
-    pos_sim_min = [t,xr_sim[1],yr_sim[1],zr_sim[1]]
-    pos_sim_max = [t,xr_sim[end],yr_sim[end],zr_sim[end]]
-    pos_plot_min = zeros(Float64,4)
-    pos_plot_max = zeros(Float64,4)
-    CoordinateTransform!(pos_sim_min,pos_plot_min,sim_coordinates,coordinates)
-    CoordinateTransform!(pos_sim_max,pos_plot_max,sim_coordinates,coordinates)
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
 
     #hm = heatmap!(ax,xr_dir,yr_dir,Gamma,colormap=theme.colormap_var)  
     hm = voronoiplot!(ax,x_points,y_points,Gamma,colormap=theme.colormap_var,show_generators=false,strokewidth=0.0)       
@@ -176,10 +178,10 @@ Common keyword arguments:
 - `theme=DiplodocusDark()`: the colour theme to use for the plot, can be either `DiplodocusDark()` for dark mode or `DiplodocusLight()` for light mode.
 - `plot_limits=(nothing,nothing)`: the limits of the x and y axes, default sets the limits automatically based on the data.
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
-- `x_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
-- `y_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
+- `x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the x axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the x axis units.
+- `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 """
-function HydroZVelocityPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSpaceStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing))
+function HydroZVelocityPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSpaceStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     surface_string = surface[1]
     surface_index = surface[2]
@@ -190,21 +192,22 @@ function HydroZVelocityPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSp
 
     name_list = PhaseSpace.name_list
     Momentum = PhaseSpace.Momentum
-    Space = PhaseSpace.Space
-    Time = PhaseSpace.Time
+    Spacetime = PhaseSpace.Spacetime
     Grids = PhaseSpace.Grids
-    x_num = Space.x_num
-    y_num = Space.y_num
-    z_num = Space.z_num
-    dx = Grids.dx
-    dy = Grids.dy
-    dz = Grids.dz
-    mx = Grids.mx
-    my = Grids.my
-    mz = Grids.mz
-    xr = Grids.xr
-    yr = Grids.yr
-    zr = Grids.zr
+    metric = Spacetime.metric
+    sim_coordinates = Spacetime.coordinates
+    tetrad = Spacetime.tetrad
+    mx_sim = Grids.mx
+    my_sim = Grids.my
+    mz_sim = Grids.mz
+    xr_sim = Grids.xr
+    yr_sim = Grids.yr
+    zr_sim = Grids.zr
+
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
 
     if wide
         fig = Figure(size=(576,216)) # double column 8:3 aspect ratio
@@ -212,7 +215,7 @@ function HydroZVelocityPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSp
         fig = Figure() # default single column 4:3 aspect ratio
     end
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
     ax.limits = plot_limits
@@ -282,14 +285,11 @@ function HydroZVelocityPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSp
 
     end
 
-    pos_sim_min = [t,xr_sim[1],yr_sim[1],zr_sim[1]]
-    pos_sim_max = [t,xr_sim[end],yr_sim[end],zr_sim[end]]
-    pos_plot_min = zeros(Float64,4)
-    pos_plot_max = zeros(Float64,4)
-    CoordinateTransform!(pos_sim_min,pos_plot_min,sim_coordinates,coordinates)
-    CoordinateTransform!(pos_sim_max,pos_plot_max,sim_coordinates,coordinates)
-
     replace!(Vz,0.0=>NaN)
+
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
 
     hm = voronoiplot!(ax,x_points,y_points,Vz,colormap=theme.colormap_var,show_generators=false,strokewidth=0.0)      
 
@@ -319,10 +319,10 @@ Common keyword arguments:
 - `theme=DiplodocusDark()`: the colour theme to use for the plot, can be either `DiplodocusDark()` for dark mode or `DiplodocusLight()` for light mode.
 - `plot_limits=(nothing,nothing)`: the limits of the x and y axes, default sets the limits automatically based on the data.
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
-- `x_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
-- `y_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
+- `x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the x axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the x axis units.
+- `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 """
-function MomentumZFluxPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSpaceStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing))
+function MomentumZFluxPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSpaceStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64},time_idx::Int64;fig=nothing,theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     surface_string = surface[1]
     surface_index = surface[2]
@@ -333,21 +333,22 @@ function MomentumZFluxPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSpa
 
     name_list = PhaseSpace.name_list
     Momentum = PhaseSpace.Momentum
-    Space = PhaseSpace.Space
-    Time = PhaseSpace.Time
+    Spacetime = PhaseSpace.Spacetime
     Grids = PhaseSpace.Grids
-    x_num = Space.x_num
-    y_num = Space.y_num
-    z_num = Space.z_num
-    dx = Grids.dx
-    dy = Grids.dy
-    dz = Grids.dz
-    mx = Grids.mx
-    my = Grids.my
-    mz = Grids.mz
-    xr = Grids.xr
-    yr = Grids.yr
-    zr = Grids.zr
+    metric = Spacetime.metric
+    sim_coordinates = Spacetime.coordinates
+    tetrad = Spacetime.tetrad
+    mx_sim = Grids.mx
+    my_sim = Grids.my
+    mz_sim = Grids.mz
+    xr_sim = Grids.xr
+    yr_sim = Grids.yr
+    zr_sim = Grids.zr
+    
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
 
     if wide
         fig = Figure(size=(576,216)) # double column 8:3 aspect ratio
@@ -355,7 +356,7 @@ function MomentumZFluxPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSpa
         fig = Figure() # default single column 4:3 aspect ratio
     end
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
     ax.limits = plot_limits
@@ -421,19 +422,15 @@ function MomentumZFluxPlot2D(type::Static,sol::OutputStruct,PhaseSpace::PhaseSpa
 
     end
 
-    pos_sim_min = [t,xr_sim[1],yr_sim[1],zr_sim[1]]
-    pos_sim_max = [t,xr_sim[end],yr_sim[end],zr_sim[end]]
-    pos_plot_min = zeros(Float64,4)
-    pos_plot_max = zeros(Float64,4)
-    CoordinateTransform!(pos_sim_min,pos_plot_min,sim_coordinates,coordinates)
-    CoordinateTransform!(pos_sim_max,pos_plot_max,sim_coordinates,coordinates)
-
     replace!(Pz,0.0=>NaN)
+
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
 
     hm = voronoiplot!(ax,x_points,y_points,Pz,colormap=theme.colormap_var,show_generators=false,strokewidth=0.0)      
 
-
-    Colorbar(fig[1,2],hm,label=L"$v_z\,$")
+    Colorbar(fig[1,2],hm,label=L"$P_z (T^{04})\,$")
 
     end # with_theme
 

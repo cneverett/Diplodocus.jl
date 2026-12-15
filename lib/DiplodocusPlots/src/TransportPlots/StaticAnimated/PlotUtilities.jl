@@ -74,16 +74,15 @@ function SimToPlotGrid(PhaseSpace::PhaseSpaceStruct,surface::Tuple{String,Int64}
 
     end
    
-
     if surface_string == "xy"
-        xlab = L"$%$(x_string)\,[%$(x_units)]$"
-        ylab = L"$%$(y_string)\,[%$(y_units)]$"
+        xlab = L"$%$(x_string)\,\left[%$(x_units)\right]$"
+        ylab = L"$%$(y_string)\,\left[%$(y_units)\right]$"
     elseif surface_string == "yz"
-        xlab = L"$%$(y_string)\,[%$(x_units)]$"
-        ylab = L"$%$(z_string)\,[%$(y_units)]$"
+        xlab = L"$%$(y_string)\,\left[%$(x_units)\right]$"
+        ylab = L"$%$(z_string)\,\left[%$(y_units)\right]$"
     elseif surface_string == "xz"
-        xlab = L"$%$(x_string)\,[%$(x_units)]$"
-        ylab = L"$%$(z_string)\,[%$(y_units)]$"
+        xlab = L"$%$(x_string)\,\left[%$(x_units)\right]$"
+        ylab = L"$%$(z_string)\,\left[%$(y_units)\right]$"
     else
         error("Invalid surface specified. Must be one of 'xy', 'yz', or 'xz'.")
     end

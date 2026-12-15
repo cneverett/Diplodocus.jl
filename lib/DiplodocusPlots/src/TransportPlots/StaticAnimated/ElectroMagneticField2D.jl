@@ -15,12 +15,12 @@ Common keyword arguments:
 - `theme=DiplodocusDark()`: the colour theme to use for the plot, can be either `DiplodocusDark()` for dark mode or `DiplodocusLight()` for light mode.
 - `plot_limits=(nothing,nothing)`: the limits of the x and y axes, default sets the limits automatically based on the data.
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
-- `x_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
-- `y_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
+- `x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the x axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the x axis units.
+- `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 - `log_B=false`: If `true` the Log10 of the magnetic will be plotted.
 - `BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A scale factor and LaTeX string with which to scale the magnetic field and dictate its units. 
 """
-function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_B=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}",BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
+function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_B=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -49,6 +49,11 @@ function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
     μ0 = DiplodocusTransport.CONST_μ0
     c = DiplodocusTransport.CONST_c
 
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
+
     Bfield_unit_string = BFieldUnits[2]
     Bfield_unit_scale = BFieldUnits[1]
 
@@ -58,7 +63,7 @@ function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
         fig = Figure() # default single column 4:3 aspect ratio
     end
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
     ax.limits = plot_limits
@@ -118,9 +123,10 @@ function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
         replace!(Bfield, -Inf => NaN)
     end
 
-    println("Bfield = $(Bfield)")
-
-    #hm = heatmap!(ax,xr_dir,yr_dir,sigma,colormap=theme.colormap_var) 
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
+ 
     hm = voronoiplot!(ax,x_points,y_points,Bfield,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1)       
 
     z_lab = log_B ? L"\log_{10}\left(B\, \left[ %$(Bfield_unit_string)\right]\right)" : L"B\, \left[ %$(Bfield_unit_string)\right]"

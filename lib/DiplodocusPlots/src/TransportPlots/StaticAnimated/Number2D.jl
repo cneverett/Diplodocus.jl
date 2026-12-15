@@ -15,10 +15,10 @@ Common keyword arguments:
 - `theme=DiplodocusDark()`: the colour theme to use for the plot, can be either `DiplodocusDark()` for dark mode or `DiplodocusLight()` for light mode.
 - `plot_limits=(nothing,nothing)`: the limits of the x and y axes, default sets the limits automatically based on the data.
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
-- `x_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
-- `y_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units 
+- `x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the x axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the x axis units.
+- `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 """
-function NumberPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+function NumberPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -41,13 +41,18 @@ function NumberPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruc
     yr_sim = Grids.yr
     zr_sim = Grids.zr
 
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
+
     if wide
         fig = Figure(size=(2*576,2*216)) # double column 8:3 aspect ratio
     else
         fig = Figure() # default single column 4:3 aspect ratio
     end
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab)
     ax.limits = plot_limits
@@ -113,6 +118,10 @@ function NumberPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruc
 
     replace!(num,0.0=>NaN)
 
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
+
     #hm = heatmap!(ax,xr_dir,yr_dir,num,colormap=theme.colormap_var)   
     hm = voronoiplot!(ax,x_points,y_points,num,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1,nan_color=:transparent)      
 
@@ -124,7 +133,7 @@ function NumberPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruc
 
 end
 
-function NumberPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),framerate::Int64=12,filename="Number2D.mp4",figure=nothing)
+function NumberPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};theme=DiplodocusDark(),title=nothing,TimeUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),framerate::Int64=12,filename="Number2D.mp4",figure=nothing,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -147,7 +156,12 @@ function NumberPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::OutputStr
     yr_sim = Grids.yr
     zr_sim = Grids.zr
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates)
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
+
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string)
     
     if isnothing(figure)
         time_idx = Observable(1) # index of the current time step
@@ -240,6 +254,10 @@ function NumberPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::OutputStr
         replace!(num,0.0=>NaN)
         num
     end
+
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
 
     #hm = heatmap!(ax,xr_dir,yr_dir,num,colormap=theme.colormap_var)   
     hm = voronoiplot!(ax,x_points,y_points,num,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1,nan_color=:transparent)      

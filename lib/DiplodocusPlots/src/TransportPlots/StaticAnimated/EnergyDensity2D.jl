@@ -15,12 +15,12 @@ Common keyword arguments:
 - `theme=DiplodocusDark()`: the colour theme to use for the plot, can be either `DiplodocusDark()` for dark mode or `DiplodocusLight()` for light mode.
 - `plot_limits=(nothing,nothing)`: the limits of the x and y axes, default sets the limits automatically based on the data.
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
-- `x_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
-- `y_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
+- `x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the x axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the x axis units.
+- `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 - `log_eng_dens=false`: If `true` the Log10 of the energy density will be plotted.
 - `EngDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A scale factor and LaTeX string with which to scale the energy density and dictate its units. 
 """
-function EnergyDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,EngDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),log_eng_dens=false,perparticle::Bool=false,figsize::Tuple{Int64,Int64}=(576,216),comoving::Bool=false,x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+function EnergyDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,EngDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),log_eng_dens=false,perparticle::Bool=false,figsize::Tuple{Int64,Int64}=(576,216),comoving::Bool=false,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -43,6 +43,11 @@ function EnergyDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
     yr_sim = Grids.yr
     zr_sim = Grids.zr
 
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
+
     engden_unit_string = EngDenUnits[2]
     engden_unit_scale = EngDenUnits[1]
 
@@ -52,7 +57,7 @@ function EnergyDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
         fig = Figure() # default single column 4:3 aspect ratio
     end
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
     ax.limits = plot_limits
@@ -139,8 +144,10 @@ function EnergyDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
         eng = log10.(eng)
         replace!(eng, -Inf => NaN)
     end
-
-    println("eng = $(eng)")
+    
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
 
     #hm = heatmap!(ax,xr_dir,yr_dir,num,colormap=theme.colormap_var) 
     hm = voronoiplot!(ax,x_points,y_points,eng,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1)       
@@ -172,11 +179,11 @@ Common keyword arguments:
 - `theme=DiplodocusDark()`: the colour theme to use for the plot, can be either `DiplodocusDark()` for dark mode or `DiplodocusLight()` for light mode.
 - `plot_limits=(nothing,nothing)`: the limits of the x and y axes, default sets the limits automatically based on the data.
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
-- `x_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
-- `y_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
+- `x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the x axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the x axis units.
+- `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 - `log_equi=false`: If `true` the Log10 of the ratio will be plotted.
 """
-function EquipartitionPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_equi=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+function EquipartitionPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_equi=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -205,13 +212,18 @@ function EquipartitionPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
     μ0 = DiplodocusTransport.CONST_μ0
     c = DiplodocusTransport.CONST_c
 
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
+
     if wide
         fig = Figure(size=figsize) # double column 8:3 aspect ratio
     else
         fig = Figure() # default single column 4:3 aspect ratio
     end
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
     ax.limits = plot_limits
@@ -282,7 +294,9 @@ function EquipartitionPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
         replace!(equi, -Inf => NaN)
     end
 
-    println("equi = $(equi)")
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
 
     #hm = heatmap!(ax,xr_dir,yr_dir,num,colormap=theme.colormap_var) 
     hm = voronoiplot!(ax,x_points,y_points,equi,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1)       

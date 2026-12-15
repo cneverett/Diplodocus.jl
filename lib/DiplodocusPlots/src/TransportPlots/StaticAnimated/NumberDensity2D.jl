@@ -15,13 +15,13 @@ Common keyword arguments:
 - `theme=DiplodocusDark()`: the colour theme to use for the plot, can be either `DiplodocusDark()` for dark mode or `DiplodocusLight()` for light mode.
 - `plot_limits=(nothing,nothing)`: the limits of the x and y axes, default sets the limits automatically based on the data.
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
-- `x_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
-- `y_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
+- `x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the x axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the x axis units.
+- `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 - `log_num_dens=false`: If `true` the Log10 of the number density will be plotted. 
 - `comoving::Bool=false`: If `true` then the co-moving number density is plotted as measured by the simulation observer frame and not a global static frame.
 - `NumDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A scale factor and LaTeX string with which to scale the number density and dictate its units. 
 """
-function NumberDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,NumDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),log_num_dens=false,figsize::Tuple{Int64,Int64}=(576,216),comoving::Bool=false,x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+function NumberDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,NumDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),log_num_dens=false,figsize::Tuple{Int64,Int64}=(576,216),comoving::Bool=false,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -44,6 +44,11 @@ function NumberDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
     yr_sim = Grids.yr
     zr_sim = Grids.zr
 
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
+
     numden_unit_string = NumDenUnits[2]
     numden_unit_scale = NumDenUnits[1]
 
@@ -53,7 +58,7 @@ function NumberDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
         fig = Figure() # default single column 4:3 aspect ratio
     end
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
     ax.limits = plot_limits
@@ -128,7 +133,9 @@ function NumberDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
         replace!(num, -Inf => NaN)
     end
 
-    println("num = $(num)")
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
 
     #hm = heatmap!(ax,xr_dir,yr_dir,num,colormap=theme.colormap_var) 
     hm = voronoiplot!(ax,x_points,y_points,num,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1)       
@@ -145,7 +152,7 @@ function NumberDensityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
 
 end
 
-function NumberDensityPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};theme=DiplodocusDark(),title=nothing,NumDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),framerate::Int64=12,filename="NumberDensity2D.mp4",figure=nothing,log_num_dens=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+function NumberDensityPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};theme=DiplodocusDark(),title=nothing,NumDenUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),wide=false,plot_limits=(nothing,nothing),framerate::Int64=12,filename="NumberDensity2D.mp4",figure=nothing,log_num_dens=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -168,10 +175,15 @@ function NumberDensityPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::Ou
     yr_sim = Grids.yr
     zr_sim = Grids.zr
 
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
+
     numden_unit_string = NumDenUnits[2]
     numden_unit_scale = NumDenUnits[1]
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     if isnothing(figure)
         time_idx = Observable(1) # index of the current time step
@@ -270,6 +282,9 @@ function NumberDensityPlot2D(type::Animated,PhaseSpace::PhaseSpaceStruct,sol::Ou
         num
     end
 
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
 
     #hm = heatmap!(ax,xr_dir,yr_dir,num,colormap=theme.colormap_var)   
     hm = voronoiplot!(ax,x_points,y_points,num,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1,nan_color=:transparent)      
@@ -307,12 +322,12 @@ Common keyword arguments:
 - `theme=DiplodocusDark()`: the colour theme to use for the plot, can be either `DiplodocusDark()` for dark mode or `DiplodocusLight()` for light mode.
 - `plot_limits=(nothing,nothing)`: the limits of the x and y axes, default sets the limits automatically based on the data.
 - `wide=false`: if `true`, the plot is generated in a wide format (double column 8:3 aspect ratio), if `false` (single column 4:3 aspect ratio).
-- `x_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
-- `y_units::String="\\text{Code Units}"`: LaTeX string to be plotted as the x axis units
+- `x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the x axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the x axis units.
+- `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 - `log_multi=false`: If `true` the Log10 of the multiplicity will be plotted. 
 - `max_multi::Union{Noting,Float64}=nothing`: If not `nothing` then this sets the upper bound on the multiplicity plotted.
 """
-function GJMultiplicityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_multi=false,figsize::Tuple{Int64,Int64}=(576,216),max_multi::Union{Nothing,Float64}=nothing,x_units::String="\\text{Code Units}",y_units::String="\\text{Code Units}")
+function GJMultiplicityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::String,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_multi=false,figsize::Tuple{Int64,Int64}=(576,216),max_multi::Union{Nothing,Float64}=nothing,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
 
     @assert PhaseSpace.Spacetime.tetrad isa DiplodocusTransport.ParabolicForceFreeFieldTetrad "GJMultiplicityPlot2D only works with a ParabolicForceFreeFieldTetrad"
 
@@ -337,13 +352,18 @@ function GJMultiplicityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Out
     yr_sim = Grids.yr
     zr_sim = Grids.zr
 
+    x_units_scale = x_units[1]
+    x_units_string = x_units[2]
+    y_units_scale = y_units[1]
+    y_units_string = y_units[2]
+
     if wide
         fig = Figure(size=figsize) # double column 8:3 aspect ratio
     else
         fig = Figure() # default single column 4:3 aspect ratio
     end
 
-    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units,y_units=y_units) 
+    xlab, ylab, nx_dir, ny_dir = SimToPlotGrid(PhaseSpace,surface,coordinates,sim_coordinates;x_units=x_units_string,y_units=y_units_string) 
 
     ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
     ax.limits = plot_limits
@@ -446,7 +466,9 @@ function GJMultiplicityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Out
         end
     end
 
-    println("multi = $(multi)")
+    # scale x and y points 
+    x_points .*= x_units_scale 
+    y_points .*= y_units_scale
     
     #hm = heatmap!(ax,xr_dir,yr_dir,num,colormap=theme.colormap_var)
     if isnothing(max_multi)
