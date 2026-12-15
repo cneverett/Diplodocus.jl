@@ -8,7 +8,7 @@
 
     Returns a plot of the number density of a `species` along the equatorial plane (z=0 in cylindrical coordinates) as a function of time.
     """
-    function EquatorialNumberDensityPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String};fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),legend::Bool=true,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),Fiducial::Bool=false,Fiducial_parameters::Tuple{Float64,Float64,string}=(1.0,1.0,"Fiducial"))
+    function EquatorialNumberDensityPlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String};fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),legend::Bool=true,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),Fiducial::Bool=false,Fiducial_parameters::Tuple{Float64,Float64,String}=(1.0,1.0,"Fiducial"))
 
         @assert PhaseSpace.Spacetime.coordinates isa DiplodocusTransport.Paraboloidal "This plot is only designed currently for Paraboloidal coordinates"
 
@@ -141,7 +141,7 @@
 
     Returns a plot of the temperature of the momentum distribution of a `species` along the equatorial plane (z=0 in cylindrical coordinates) as a function of time.
     """
-    function EquatorialTemperaturePlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String};fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),legend::Bool=true,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),Fiducial::Bool=false,Fiducial_parameters::Tuple{Float64,Float64,string}=(1.0,1.0,"Fiducial"))
+    function EquatorialTemperaturePlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String};fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),legend::Bool=true,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),Fiducial::Bool=false,Fiducial_parameters::Tuple{Float64,Float64,String}=(1.0,1.0,"Fiducial"))
 
         @assert PhaseSpace.Spacetime.coordinates isa DiplodocusTransport.Paraboloidal "This plot is only designed currently for Paraboloidal coordinates"
 
