@@ -82,7 +82,7 @@
 
             for space_idx in 1:y_num
 
-                ρ = my[space_idx] * mz[space_idx] * x_unit_scale # radial coordinate scaled
+                ρ = my[space_idx] * mz[space_idx] * x_units_scale # radial coordinate scaled
 
                 Nᵃ = Float64.(DiplodocusTransport.FourFlow(sol.f[t_idx],PhaseSpace,species_index;x_idx=1,y_idx=space_idx,z_idx=space_idx))
                 #Ua = HydroFourVelocity(Na)
