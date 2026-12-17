@@ -689,7 +689,7 @@ function worker!(method::ExponentialRosenbrockEulerKrylovStruct,worker::Int,jobs
         if method.BinaryInteractions && off_space in method.BinaryDomain # mix of host and device
 
             if method.J_d isa CuArray
-            @assert MEmiPFlux isa CuArray "MEmiPFlux must be a dense for binary interactions"
+                @assert MEmiPFlux isa CuArray "MEmiPFlux must be a dense for binary interactions"
             end
 
             copyto!(fold_d,fstep_d)

@@ -94,7 +94,6 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
 
             f_init = convert(Vector{DevicePrecision},Initial)
             M_Bin = BinM.M_Bin
-            M_Emi = EmiM.M_Emi
             F_Flux = FluxM.X_Flux + FluxM.P_Flux # sum of space and momentum fluxes
             invAp_Flux = 1 ./ FluxM.Ap_Flux # invert Ap Flux
             f = convert(Vector{DevicePrecision},copy(Initial))
@@ -102,32 +101,27 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
 
             # build new MEmi
             if Backend isa CUDABackend 
-                MEmi = Vector{CuSparseMatrixCSR{DevicePrecision,Int32}}(undef,n_space)
-            elseif Backend isa CPUBackend
-                MEmi = Vector{SparseMatrixCSC{DevicePrecision,Int32}}(undef,n_space)
-            end
-            for off_space in 0:n_space-1
-                if isassigned(EmiM.M_Emi,off_space+1)
-                MEmi[off_space+1] = copy(Backend,DevicePrecision,EmiM.M_Emi[off_space+1])
+                M_Emi = Vector{CuSparseMatrixCSR{DevicePrecision,Int32}}(undef,n_space)
+                for off_space in 0:n_space-1
+                    if isassigned(EmiM.M_Emi,off_space+1)
+                    M_Emi[off_space+1] = copy(Backend,DevicePrecision,EmiM.M_Emi[off_space+1])
+                    end
                 end
+            elseif Backend isa CPUBackend
+                M_Emi = EmiM.M_Emi
             end
 
             if Backend isa CUDABackend
                 f_init = CuArray(f_init)
                 if M_Bin isa AbstractSparseArray
-                    M_Bin = CuSparseMatrixCSC(M_Bin)
+                    M_Bin = CuSparseMatrixCSR{DevicePrecision,Int32}(M_Bin)
                 else
-                    M_Bin = CuArray(M_Bin)
+                    M_Bin = CuArray{DevicePrecision}(M_Bin)
                 end
-                #=if M_Emi isa AbstractSparseArray
-                    M_Emi = CuSparseMatrixCSC(M_Emi)
-                else
-                    M_Emi = CuArray(M_Emi)
-                end=#
-                F_Flux = CuSparseMatrixCSC(F_Flux) # sum of space and momentum fluxes
-                invAp_Flux = CuArray(invAp_Flux)
-                f = CuArray(f)
-                df_Inj = CuArray(df_Inj)
+                F_Flux = CuSparseMatrixCSR{DevicePrecision,Int32}(F_Flux) # sum of space and momentum fluxes
+                invAp_Flux = CuArray{DevicePrecision}(invAp_Flux)
+                f = CuArray{DevicePrecision}(f)
+                df_Inj = CuArray{DevicePrecision}(df_Inj)
             end
 
             if isnothing(DistributionDomainMask)
@@ -144,7 +138,7 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
                     end
                 end
                 if Backend isa CUDABackend
-                    f_mask = CuArray(f_mask)
+                    f_mask = CuArray{DevicePrecision}(f_mask)
                 end
             else
                 f_mask = nothing
@@ -158,7 +152,7 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
                     end
                 end
                 if Backend isa CUDABackend
-                    df_mask = CuArray(df_mask)
+                    df_mask = CuArray{DevicePrecision}(df_mask)
                 end
             else
                 df_mask = nothing
@@ -394,7 +388,7 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
         XFlux_d::DSMT                       # on device
         PFlux_d::DSMT                       # on device
 
-        MEmiPFlux::Vector{Union{DMT,HSMT}}  # M_Emi - P_Flux for each spatial point, on device if dense (in binary cell) and host if sparse (no binary interactions)
+        MEmiPFlux::Vector{Union{DMT,HSMT,DSMT}}  # M_Emi - P_Flux for each spatial point, on device if dense (in binary cell and CUDA backend), on device and sparse (in binary cells but CPU backend), host if sparse (no binary interactions)
 
         Vol::Vector{HT}                     # volume elements
         invA::Vector{HT}                    # vector of diagonal entries of invA_Flux for each spatial point (used for scaling)
@@ -521,7 +515,15 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
 
             Vol = FluxM.Vol
 
-            MBin = sparse(Backend,DevicePrecision,BinM.M_Bin)
+            if Backend isa CPUBackend 
+                if BinM.M_Bin isa SparseMatrixCSC{DevicePrecision,Int32}
+                    MBin = BinM.M_Bin
+                else
+                    MBin = sparse(Backend,DevicePrecision,BinM.M_Bin)
+                end
+            else
+                MBin = sparse(Backend,DevicePrecision,BinM.M_Bin)
+            end
 
             XFlux_d = sparse(Backend,DevicePrecision,FluxM.X_Flux)
             #AFlux = device_array(Backend,DevicePrecision,FluxM.Ap_Flux) # diagonal matrix of Ap flux 
@@ -584,8 +586,7 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
                 invA[off_space+1] = 1 / FluxM.Ap_Flux[start_idx]
             end
 
-            # Build new MEmi
-            MEmi = Vector{Union{device_array_type,SparseMatrixCSC{HostPrecision,Int32}}}(undef,n_space)
+            # Build new MEmiPFlux combined matrices
             MEmiPFlux = Vector{Union{device_array_type,SparseMatrixCSC{HostPrecision,Int32}}}(undef,n_space)
             tmpmatrix = zeros(HostPrecision,n_momentum,n_momentum)
             tmpsparsematrix = spzeros(HostPrecision,Int32,n_momentum,n_momentum)
@@ -593,44 +594,23 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
                 start_idx = n_momentum*off_space+1
                 end_idx = n_momentum*(off_space+1)
                 in_Binary = BinaryInteractions && in(off_space,BinaryDomain)
-                if in_Binary # dense matrix for binary cells as no default CUDA for dense + sparse matrix addition
-                    if Backend isa CUDABackend   
+                if in_Binary && Backend isa CUDABackend # dense matrix for binary cells as no default CUDA for dense + sparse = dense matrix addition  
                     fill!(tmpmatrix,zero(HostPrecision))
                     tmpmatrix .-= @view(FluxM.P_Flux[start_idx:end_idx,start_idx:end_idx])
                     if isassigned(EmiM.M_Emi,off_space+1)
-                        @assert EmiM.M_Emi[off_space+1] isa Matrix "Emission matrix must be dense for binary interactions"
                         tmpmatrix .+= EmiM.M_Emi[off_space+1]
                     end
                     MEmiPFlux[off_space+1] = copy(Backend,DevicePrecision,tmpmatrix)
-                    elseif Backend isa CPUBackend
-                        tmpsparsematrix.nzval .= zero(HostPrecision)
-                        dropzeros!(tmpsparsematrix)
-                        tmpsparsematrix .-= @view(FluxM.P_Flux[start_idx:end_idx,start_idx:end_idx])
-                        if isassigned(EmiM.M_Emi,off_space+1)
-                            @assert EmiM.M_Emi[off_space+1] isa Matrix "Emission matrix must be dense for binary interactions"
-                            tmpsparsematrix .+= EmiM.M_Emi[off_space+1]
-                        end
-                        dropzeros!(tmpsparsematrix)
-                        MEmiPFlux[off_space+1] = copy(tmpsparsematrix)
-                    end
-                else # sparse matrix for non-binary cells
+                else # sparse matrix for non-binary cells and binary cells if a CPUBackend
                     tmpsparsematrix.nzval .= zero(HostPrecision)
                     dropzeros!(tmpsparsematrix)
                     tmpsparsematrix .-= @view(FluxM.P_Flux[start_idx:end_idx,start_idx:end_idx])
                     if isassigned(EmiM.M_Emi,off_space+1)
-                        @assert EmiM.M_Emi[off_space+1] isa SparseMatrixCSC "Emission matrix must be sparse for non-binary interactions"
                         tmpsparsematrix .+= EmiM.M_Emi[off_space+1]
                     end
                     dropzeros!(tmpsparsematrix)
-                    MEmiPFlux[off_space+1] = copy(tmpsparsematrix)
+                    MEmiPFlux[off_space+1] = in_Binary ? copy(Backend,DevicePrecision,tmpsparsematrix) : copy(tmpsparsematrix)
                 end
-                #=if isassigned(EmiM.M_Emi,off_space+1)
-                    if EmiM.M_Emi[off_space+1] isa SparseMatrixCSC # no binary interactions so stay on GPU for momentum_update
-                        M_Emi[off_space+1] = Precision.(EmiM.M_Emi[off_space+1])
-                    else
-                        M_Emi[off_space+1] = CuArray(Precision.(EmiM.M_Emi[off_space+1]))
-                    end
-                end=#
             end
 
             if isnothing(DistributionDomainMask)
@@ -738,7 +718,7 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
             self.MBin = MBin
             self.BinaryDomain = BinaryDomain
 
-            self.MEmi = MEmi
+            #self.MEmi = MEmi
             #self.AFlux = AFlux
             self.invAFlux_d = invAFlux_d
             self.XFlux_d = XFlux_d

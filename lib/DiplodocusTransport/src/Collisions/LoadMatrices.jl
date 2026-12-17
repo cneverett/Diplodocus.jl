@@ -588,7 +588,7 @@ end
 =#
 
 
-function LoadMatrices_Emi!(M_Emi::Vector{Union{Matrix{F},SparseMatrixCSC{F,Int32}}},Emission_list::Vector{EmissiveInteraction},DataDirectory::String,PhaseSpace::PhaseSpaceStruct,BinM::BinaryMatricesStruct;Emi_corrected::Bool=true) where F<:AbstractFloat
+function LoadMatrices_Emi!(M_Emi::Vector{SparseMatrixCSC{F,Int32}},Emission_list::Vector{EmissiveInteraction},DataDirectory::String,PhaseSpace::PhaseSpaceStruct,BinM::BinaryMatricesStruct;Emi_corrected::Bool=true) where F<:AbstractFloat
 
     Emi_Norm = PhaseSpace.Characteristic.Emi_Norm
 
@@ -621,7 +621,7 @@ function LoadMatrices_Emi!(M_Emi::Vector{Union{Matrix{F},SparseMatrixCSC{F,Int32
 
     n_momentum = sum(px_num_list.*py_num_list.*pz_num_list)
 
-    M_Emi_D = zeros(F,n_momentum,n_momentum)
+    #M_Emi_D = zeros(F,n_momentum,n_momentum)
     M_Emi_I::Vector{Int32} = Int32[]
     M_Emi_J::Vector{Int32} = Int32[]
     M_Emi_V::Vector{F} = F[]
@@ -731,13 +731,13 @@ function LoadMatrices_Emi!(M_Emi::Vector{Union{Matrix{F},SparseMatrixCSC{F,Int32
             if isnothing(Domain) || in(off_space,Domain)
 
                 # reset temporary arrays
-                if in_Binary 
-                    fill!(M_Emi_D,zero(F))
-                else
+                #if in_Binary 
+                #    fill!(M_Emi_D,zero(F))
+                #else
                     empty!(M_Emi_I)
                     empty!(M_Emi_J)
                     empty!(M_Emi_V)
-                end
+                #end
 
                 B_field = PhaseSpace.Grids.B_field[x,y,z]
                 Ext_idx = findmin(abs.(Ext_sampled .- B_field))[2]
@@ -748,41 +748,41 @@ function LoadMatrices_Emi!(M_Emi::Vector{Union{Matrix{F},SparseMatrixCSC{F,Int32
                     
                     force = SyncRadReact(mode=mode,B=Ext_sampled[Ext_idx])
 
-                    if in_Binary
-                    Fill_I_Emi!(PhaseSpace,force,x,y,z,name1_loc;M_Emi=M_Emi_D)
-                    Fill_J_Emi!(PhaseSpace,force,x,y,z,name1_loc;M_Emi=M_Emi_D)
-                    Fill_K_Emi!(PhaseSpace,force,x,y,z,name1_loc;M_Emi=M_Emi_D)
-                    else
+                    #if in_Binary
+                    #Fill_I_Emi!(PhaseSpace,force,x,y,z,name1_loc;M_Emi=M_Emi_D)
+                    #Fill_J_Emi!(PhaseSpace,force,x,y,z,name1_loc;M_Emi=M_Emi_D)
+                    #Fill_K_Emi!(PhaseSpace,force,x,y,z,name1_loc;M_Emi=M_Emi_D)
+                    #else
                     Fill_I_Emi!(PhaseSpace,force,x,y,z,name1_loc;M_Emi_I=M_Emi_I,M_Emi_J=M_Emi_J,M_Emi_V=M_Emi_V)
                     Fill_J_Emi!(PhaseSpace,force,x,y,z,name1_loc;M_Emi_I=M_Emi_I,M_Emi_J=M_Emi_J,M_Emi_V=M_Emi_V)
                     Fill_K_Emi!(PhaseSpace,force,x,y,z,name1_loc;M_Emi_I=M_Emi_I,M_Emi_J=M_Emi_J,M_Emi_V=M_Emi_V)
-                    end
+                    #end
 
                 end
 
                 GainMatrix3 = GainMatrix3_All[Ext_idx]
 
                 # Fill_M_Emi! is called for each spatial grid point as the emission correction is dependent on space through the electromagnetic fields
-                if in_Binary
-                    Fill_M_Emi!(PhaseSpace,name_locs,x,y,z;GainMatrix3=GainMatrix3,mode=mode,M_Emi=M_Emi_D)
-                else
+                #if in_Binary
+                #    Fill_M_Emi!(PhaseSpace,name_locs,x,y,z;GainMatrix3=GainMatrix3,mode=mode,M_Emi=M_Emi_D)
+                #else
                     Fill_M_Emi!(PhaseSpace,name_locs,x,y,z;GainMatrix3=GainMatrix3,mode=mode,M_Emi_I=M_Emi_I,M_Emi_J=M_Emi_J,M_Emi_V=M_Emi_V)
-                end
+                #end
 
                 # add values to Vector of Matrices for each spatial grid point
                 if isassigned(M_Emi,off_space+1)
-                    if in_Binary
-                        M_Emi[off_space+1] += M_Emi_D
-                    else
+                    #if in_Binary
+                    #    M_Emi[off_space+1] += M_Emi_D
+                    #else
                         M_Emi[off_space+1] += sparse(M_Emi_I,M_Emi_J,M_Emi_V,n_momentum,n_momentum)
-                    end
+                    #end
                 else
-                    if in_Binary
-                        M_Emi[off_space+1] = zeros(F,n_momentum,n_momentum)
-                        copyto!(M_Emi[off_space+1], M_Emi_D)
-                    else
+                    #if in_Binary
+                    #    M_Emi[off_space+1] = zeros(F,n_momentum,n_momentum)
+                    #    copyto!(M_Emi[off_space+1], M_Emi_D)
+                    #else
                         M_Emi[off_space+1] = sparse(M_Emi_I,M_Emi_J,M_Emi_V,n_momentum,n_momentum)
-                    end
+                    #end
                 end
 
             else

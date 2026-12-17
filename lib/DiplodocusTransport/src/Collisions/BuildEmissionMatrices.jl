@@ -23,7 +23,7 @@ function BuildEmissionMatrices(PhaseSpace::PhaseSpaceStruct,Emission_list::Vecto
 
     n = n_momentum*n_space
 
-    M_Emi = Vector{Union{Matrix{Precision},SparseMatrixCSC{Precision,Int32}}}(undef,n_space)
+    M_Emi = Vector{Union{SparseMatrixCSC{Precision,Int32}}}(undef,n_space)
 
     size = (n)^2*sizeof(Precision)
 
