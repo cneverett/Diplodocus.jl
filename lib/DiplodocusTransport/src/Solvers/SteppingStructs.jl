@@ -330,7 +330,7 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
 
     struct WorkerPoolStruct{T} 
         jobs::Channel{Tuple{Int,T,Channel{Nothing}}}
-        tasks::Vector{Task}
+        tasks::Vector{StableTasks.StableTask{Nothing}}
     end
 
     """
@@ -797,10 +797,14 @@ abstract type ExplicitSteppingMethod <: AbstractSteppingMethod end
 
     end
     
-    function WorkerPoolStruct(method::ExponentialRosenbrockEulerKrylovStruct,nwokers::Int)
+    function WorkerPoolStruct(method::ExponentialRosenbrockEulerKrylovStruct,nworkers::Int)
+
+        @assert 1 <= nworkers <= Threads.nthreads(:default) # there are enough threads to meet requirements
+
+        tids = Threads.threadpooltids(:default) # list of non interactive threads
 
         jobs = Channel{Tuple{Int,method.HostPrecision,Channel{Nothing}}}(length(method.ActiveDomain))
-        tasks = [Threads.@spawn worker!(method,wid,jobs) for wid in 1:nwokers]
+        tasks = [ThreadPinning.@spawnat tids[wid] worker!(method,wid,jobs) for wid in 1:nworkers]
 
         return WorkerPoolStruct{method.HostPrecision}(jobs, tasks)
     end

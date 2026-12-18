@@ -36,6 +36,9 @@ module DiplodocusTransport
     export FourFlow, HydroFourVelocity, HydroThreeVelocity, ProjectionTensor, StressEnergyTensor, ScalarNumberDensity, ScalarMassDensity, ScalarEnergyDensity, ScalarPressure, ScalarTemperature, Compactness
 
     using JLD2
+    using Zarr
+    using ThreadPinning
+    using StableTasks
     using DiplodocusCollisions: bounds, location, deltaVector, meanVector, deltaEVector, EmissionFileName, BinaryFileName, EmissionFileLoad_Matrix, BinaryFileLoad_Matrix, DoesConserve
     using LinearAlgebra
     using ProgressMeter
@@ -50,7 +53,6 @@ module DiplodocusTransport
     #using Preferences
     #set_preferences!(ForwardDiff, "nansafe_mode" => true) # safer 
     using ExponentialUtilities
-    using Zarr
 
     include("Constants.jl")
     include("Backends.jl")
