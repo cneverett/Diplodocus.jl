@@ -317,14 +317,25 @@ function GainMatrix_to_M_Bin!(PhaseSpace::PhaseSpaceStruct,GainMatrix::ZArray,of
                         M_Bin[(c-1)*N+(a-1)+1,b] += convert(eltype(M_Bin),val*w/2 * GainScale #=* E[a] / E[b] / E[c]=#)
                     else
                         # M_Bin terms allocated symmetrically except for if offset3==offset1 or offset3==offset2 but not both then assigned to the ij diagonal to match M-Matrix structure 
-                        if offset3 == offset1 && offset3 != offset2
+                        # Assign self gains on ij diagonal to aid in timescale and emissions/absorption calculations
+                        if b==a && b!=c
+                            M_Bin[(a-1)*N+(a-1)+1,c] += convert(eltype(M_Bin),val*w * GainScale #=* E[a] / E[b] / E[c]=#)
+                        elseif c==a && b!=c
+                            M_Bin[(a-1)*N+(a-1)+1,b] += convert(eltype(M_Bin),val*w * GainScale #=* E[a] / E[b] / E[c]=#)
+                        elseif b==a && b==c 
+                            M_Bin[(a-1)*N+(a-1)+1,b] += convert(eltype(M_Bin),val*w * GainScale #=* E[a] / E[b] / E[c]=#)
+                        else # non symmetric in jk
+                            M_Bin[(b-1)*N+(a-1)+1,c] += convert(eltype(M_Bin),val*w/2 * GainScale #=* E[a] / E[b] / E[c]=#)
+                        end
+                            
+                        #=if offset3 == offset1 && offset3 != offset2
                             M_Bin[(b-1)*N+(a-1)+1,c] += convert(eltype(M_Bin),val*w * GainScale #=* E[a] / E[b] / E[c]=#)
                         elseif offset3 == offset2 && offset3 != offset1 
                             M_Bin[(c-1)*N+(a-1)+1,b] += convert(eltype(M_Bin),val*w * GainScale #=* E[a] / E[b] / E[c]=#)
                         else # asign symmetrically in jk
                             M_Bin[(b-1)*N+(a-1)+1,c] += convert(eltype(M_Bin),val*w/2 * GainScale #=* E[a] / E[b] / E[c]=#)
                             M_Bin[(c-1)*N+(a-1)+1,b] += convert(eltype(M_Bin),val*w/2 * GainScale #=* E[a] / E[b] / E[c]=#)
-                        end
+                        end=#
                     end
                 end
 
