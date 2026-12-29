@@ -111,10 +111,8 @@ DataDirectory = joinpath(pwd(),"Data","Tutorial1")
 
 BinM = BuildBinaryMatrices(PhaseSpace,Binary_list,Binary_Domain,DataDirectory;Bin_corrected=true,Bin_sparse=false); #jl
 BinM = BuildBinaryMatrices(PhaseSpace,Binary_list,Binary_Domain,DataDirectory;Bin_corrected=true,Bin_sparse=false) #md
-
 EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory,BinM;Emi_corrected=true); #jl 
 EmiM = BuildEmissionMatrices(PhaseSpace,Emission_list,DataDirectory,BinM;Emi_corrected=true) #md
-
 FluxM = BuildFluxMatrices(PhaseSpace,Forces_list); #jl
 FluxM = BuildFluxMatrices(PhaseSpace,Forces_list) #md
 
