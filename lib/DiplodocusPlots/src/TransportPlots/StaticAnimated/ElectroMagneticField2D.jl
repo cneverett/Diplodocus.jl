@@ -19,8 +19,10 @@ Common keyword arguments:
 - `y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A tuple to set the scale of the y axis. The first entry is the scale factor from code units and the second is a LaTeX string to be plotted as the y axis units.
 - `log_B=false`: If `true` the Log10 of the magnetic will be plotted.
 - `BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A scale factor and LaTeX string with which to scale the magnetic field and dictate its units. 
+- `colorrange::Tuple{<:Real,<:Real}=(nothing,nothing)`: Sets the colorrange for the plot
+- `strokewidth::Float64=0.1`: Width of polygon boundary lines in plot.
 """
-function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_B=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),colorrange::Tuple{<:Real, <:Real})
+function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_B=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),colorrange::Tuple{<:Real, <:Real}=(nothing,nothing),strokewidth::Flaot64=0.1)
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -127,7 +129,7 @@ function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
     x_points .*= x_units_scale 
     y_points .*= y_units_scale
  
-    hm = voronoiplot!(ax,x_points,y_points,Bfield,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1,colorrange=colorrange)       
+    hm = voronoiplot!(ax,x_points,y_points,Bfield,colormap=theme.colormap_var,show_generators=false,strokewidth=strokewidth,colorrange=colorrange)       
 
     z_lab = log_B ? L"\log_{10}\left(B\, \left[ %$(Bfield_unit_string)\right]\right)" : L"B\, \left[ %$(Bfield_unit_string)\right]"
 
