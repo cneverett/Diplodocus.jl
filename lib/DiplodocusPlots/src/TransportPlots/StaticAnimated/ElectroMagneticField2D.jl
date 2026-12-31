@@ -100,7 +100,7 @@ function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
 
         B = Float64.(B_field[x,y,z]) * Bfield_unit_scale
 
-        if x_plot_idx <= 2 && y_plot_idx <=2 # black hole region
+        if pos_sim[4] <= 1.0 && pos_sim[3] <= 1.0 # black hole region
             B = 0.0
         end
 
