@@ -328,11 +328,13 @@
 
         legend_elements = []
         line_labels = []
+        legend_elements2 = []
+        line_labels2 = []
 
-        push!(legend_elements,LineElement(color = linecolors[1], linestyle = linestyles[1],linewidth = 2.0))
-        push!(line_labels,L"$n$")
-        push!(legend_elements,LineElement(color = linecolors[2], linestyle = linestyles[1],linewidth = 2.0))
-        push!(line_labels,L"$T$")
+        push!(legend_elements2,LineElement(color = linecolors[1], linestyle = linestyles[1],linewidth = 2.0))
+        push!(line_labels2,L"$n$")
+        push!(legend_elements2,LineElement(color = linecolors[2], linestyle = linestyles[1],linewidth = 2.0))
+        push!(line_labels2,L"$T$")
 
         num = zeros(Float64,y_num)
         Temp = zeros(Float64,y_num)
@@ -390,9 +392,9 @@
             replace!(Temp,0.0=>NaN)
             replace!(num,0.0=>NaN)
 
-            scatterlines!(ax,pos,num,color = linecolors[1],markersize=5.0,linestyle=linestyles[linestyle_idx])
+            scatterlines!(ax,pos,num,color = linecolors[1],markersize=0.0,linestyle=linestyles[linestyle_idx])
 
-            scatterlines!(ax_right,pos,Temp,color = linecolors[2],markersize=5.0,linestyle=linestyles[linestyle_idx])
+            scatterlines!(ax_right,pos,Temp,color = linecolors[2],markersize=0.0,linestyle=linestyles[linestyle_idx])
 
             push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[linestyle_idx],linewidth = 2.0))
             push!(line_labels,L"t=%$(sol.t[t_idx])")
@@ -421,14 +423,15 @@
                 ρ = PhaseSpace.Grids.my[i]*PhaseSpace.Grids.mz[i] * x_units_scale
                 T_Init[i] = log10(Te0 * (ρ)^(-αT)) # assumes \rho now in r_g
             end
-            scatterlines!(ax,pos,num_Init,color = linecolors[1],markersize=5.0,linestyle=linestyles[3])
-            scatterlines!(ax_right,pos,T_Init,color = linecolors[2],markersize=5.0,linestyle=linestyles[3])
+            scatterlines!(ax,pos,num_Init,color = linecolors[1],markersize=0.0,linestyle=linestyles[3])
+            scatterlines!(ax_right,pos,T_Init,color = linecolors[2],markersize=0.0,linestyle=linestyles[3])
             push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[3],linewidth = 2.0))
             push!(line_labels,L"%$(Fiducial_parameters[5])")
         end
         
         if legend
-            axislegend(ax,legend_elements,line_labels,position = :rt)
+            axislegend(ax,legend_elements,line_labels,position = :lb)
+            axislegend(ax,legend_elements2,line_labels2,position = :rt)
         end
 
         end # with_theme
