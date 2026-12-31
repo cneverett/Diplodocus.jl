@@ -397,7 +397,11 @@
             scatterlines!(ax_right,pos,Temp,color = linecolors[2],markersize=0.0,linestyle=linestyles[linestyle_idx])
 
             push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[linestyle_idx],linewidth = 2.0))
-            push!(line_labels,L"t=%$(sol.t[t_idx])")
+            if t_idx == 1
+                push!(line_labels,L"\\text{Initial}")
+            else
+                push!(line_labels,L"\\text{Final}")
+            end
             
             end # time loop
         
