@@ -331,6 +331,7 @@
 
         push!(legend_elements,LineElement(color = linecolors[1], linestyle = linestyles[1],linewidth = 2.0))
         push!(line_labels,L"$n$")
+        push!(legend_elements,LineElement(color = linecolors[2], linestyle = linestyles[1],linewidth = 2.0))
         push!(line_labels,L"$T$")
 
         num = zeros(Float64,y_num)
