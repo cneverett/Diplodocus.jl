@@ -20,7 +20,7 @@ Common keyword arguments:
 - `log_B=false`: If `true` the Log10 of the magnetic will be plotted.
 - `BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}")`: A scale factor and LaTeX string with which to scale the magnetic field and dictate its units. 
 """
-function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_B=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"))
+function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_B=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),colorrange::Tuple{<:Real, <:Real})
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
@@ -127,7 +127,7 @@ function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
     x_points .*= x_units_scale 
     y_points .*= y_units_scale
  
-    hm = voronoiplot!(ax,x_points,y_points,Bfield,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1)       
+    hm = voronoiplot!(ax,x_points,y_points,Bfield,colormap=theme.colormap_var,show_generators=false,strokewidth=0.1,colorrange=colorrange)       
 
     z_lab = log_B ? L"\log_{10}\left(B\, \left[ %$(Bfield_unit_string)\right]\right)" : L"B\, \left[ %$(Bfield_unit_string)\right]"
 
