@@ -421,8 +421,8 @@
                 ρ = PhaseSpace.Grids.my[i]*PhaseSpace.Grids.mz[i] * x_units_scale
                 T_Init[i] = log10(Te0 * (ρ)^(-αT)) # assumes \rho now in r_g
             end
-            scatterlines!(ax,pos,num_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
-            scatterlines!(ax,pos,T_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
+            scatterlines!(ax,pos,num_Init,color = linecolors[1],markersize=5.0,linestyle=linestyles[3])
+            scatterlines!(ax_right,pos,T_Init,color = linecolors[2],markersize=5.0,linestyle=linestyles[3])
             push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[3],linewidth = 2.0))
             push!(line_labels,L"%$(Fiducial_parameters[5])")
         end
