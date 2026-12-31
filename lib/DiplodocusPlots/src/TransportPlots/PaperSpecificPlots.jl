@@ -274,6 +274,169 @@
     end
 
     """
+        EquatorialNumberDensityAndTemperaturePlot1D(type,PhaseSpace,sol,species;...)
+
+    Returns a plot of the number density and temperature of a `species` along the equatorial plane (z=0 in cylindrical coordinates) as a function of time.
+    """
+    function EquatorialNumberDensityAndTemperaturePlot1D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,species::Vector{String};fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_x_lims=(nothing,nothing),plot_n_lims=(nothing,nothing),plot_T_lims=(nothing,nothing),legend::Bool=true,x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),Fiducial::Bool=false,Fiducial_parameters::Tuple{Float64,Float64,Float64,Float64,String}=(1.0,1.0,"Fiducial"))
+
+        @assert PhaseSpace.Spacetime.coordinates isa DiplodocusTransport.Paraboloidal "This plot is only designed currently for Paraboloidal coordinates"
+
+        CairoMakie.activate!(inline=true) # plot in vs code window
+
+        with_theme(theme) do
+
+        name_list = PhaseSpace.name_list
+        Momentum = PhaseSpace.Momentum
+        Spacetime = PhaseSpace.Spacetime
+        Grids = PhaseSpace.Grids
+        x_num = Spacetime.x_num
+        y_num = Spacetime.y_num
+        z_num = Spacetime.z_num
+        dx = Grids.dx
+        dy = Grids.dy
+        dz = Grids.dz
+        mx = Grids.mx
+        my = Grids.my
+        mz = Grids.mz
+
+        x_units_scale = x_units[1]
+        x_units_string = x_units[2]
+
+        CHAR_n = PhaseSpace.Characteristic.CHAR_number_density
+
+        if wide
+            fig = Figure(size=(576,234)) # double column 8:3 aspect ratio
+        else
+            fig = Figure() # default single column 4:3 aspect ratio
+        end
+        ylab = L"$\log_{10}\left(n\, \left[\text{m}^{-3}\right]\right)$"
+        ylab_right = L"$\log_{10}\left(T\, \left[\text{K}\right]\right)$"
+
+        xlab = L"$\log_{10}\left(\rho\, \left[%$(x_units_string)\right]\right)$"
+
+        ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
+        ax_right = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect(),yaxisposition=:right)
+        hidespines!(ax_right)
+        hidexdecorations!(ax_right)
+        ax.limits = (plot_x_lims,plot_n_lims)
+        ax_right.limits = (plot_x_lims,plot_T_lims)
+
+        linestyles = [:solid,(:dash,:dense),(:dot),(:dashdot),(:dashdotdot)]
+
+        linecolors = [theme.colormap[][(3-1) / (7-1)],theme.colormap[][(5-1) / (7-1)]]
+
+        legend_elements = []
+        line_labels = []
+
+        push!(legend_elements,LineElement(color = linecolors[1], linestyle = linestyles[1],linewidth = 2.0))
+        push!(line_labels,L"$n$")
+        push!(line_labels,L"$T$")
+
+        num = zeros(Float64,y_num)
+        Temp = zeros(Float64,y_num)
+        pos = zeros(Float64,y_num)
+
+        for (species_idx, species_name) in enumerate(species) 
+
+            species_index = findfirst(x->x==species_name,name_list)
+
+            p_num = Momentum.px_num_list[species_index]  
+            u_num = Momentum.py_num_list[species_index]
+            h_num = Momentum.pz_num_list[species_index]
+            pr = Grids.pxr_list[species_index]
+            ur = Grids.pyr_list[species_index]
+            hr = Grids.pzr_list[species_index]
+            mass = Grids.mass_list[species_index]
+
+            f1D = zeros(Float32,p_num*u_num*h_num)
+
+            for t_idx in [1,length(sol.t)] # only plot initial and final time steps
+
+                if t_idx == 1 
+                    linestyle_idx = 1
+                elseif t_idx == length(sol.t)
+                    linestyle_idx = 2
+                end
+
+                fill!(Temp,NaN)
+                fill!(num,NaN)
+                fill!(pos,NaN)
+
+            for space_idx in 1:y_num
+
+                ρ = my[space_idx] * mz[space_idx] * x_units_scale # radial coordinate scaled
+
+                Nᵃ = Float64.(DiplodocusTransport.FourFlow(sol.f[t_idx],PhaseSpace,species_index;x_idx=1,y_idx=space_idx,z_idx=space_idx))
+                #Ua = HydroFourVelocity(Na)
+                Uₐ = [-1.0,0.0,0.0,0.0] # static observer
+                n = DiplodocusTransport.ScalarNumberDensity(Nᵃ,Uₐ) * CHAR_n
+                Δab = ProjectionTensor(Uₐ)
+                Tᵃᵇ = Float64.(StressEnergyTensor(sol.f[t_idx],PhaseSpace,species_index;x_idx=1,y_idx=space_idx,z_idx=space_idx))
+                Pressure = ScalarPressure(Tᵃᵇ,Δab)
+                Temperature = ScalarTemperature(Pressure,n)
+
+                println("T = $Temperature at space_idx = $space_idx, ρ = $ρ")
+
+                println("n = $n at space_idx = $space_idx, ρ = $ρ")
+
+                num[space_idx] = n == 0.0 ? NaN : log10(n)
+                Temp[space_idx] = Temperature == 0.0 ? NaN : log10(Temperature)
+                pos[space_idx] = log10(ρ)
+
+            end
+
+            replace!(Temp,0.0=>NaN)
+            replace!(num,0.0=>NaN)
+
+            scatterlines!(ax,pos,num,color = linecolors[1],markersize=5.0,linestyle=linestyles[linestyle_idx])
+
+            scatterlines!(ax_right,pos,Temp,color = linecolors[2],markersize=5.0,linestyle=linestyles[linestyle_idx])
+
+            push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[linestyle_idx],linewidth = 2.0))
+            push!(line_labels,L"t=%$(sol.t[t_idx])")
+            
+            end # time loop
+        
+        end # species loop 
+
+        # analytic solution for comparison 
+
+        if Fiducial
+            # Fiducial RIAF parameters of the M87 accretion flow
+            ne0 = Fiducial_parameters[1] # m^-3
+            αn = Fiducial_parameters[2]
+            Te0 = Fiducial_parameters[3]
+            αT = Fiducial_parameters[4]
+            num_Init = zeros(Float64,y_num)
+            fill!(num_Init,NaN)
+            for i in 3:y_num
+                ρ = PhaseSpace.Grids.my[i]*PhaseSpace.Grids.mz[i] * x_units_scale
+                num_Init[i] = log10(ne0 * (ρ)^(-αn)) # assumes \rho now in r_g
+            end
+            T_Init = zeros(Float64,y_num)
+            fill!(T_Init,NaN)
+            for i in 3:y_num
+                ρ = PhaseSpace.Grids.my[i]*PhaseSpace.Grids.mz[i] * x_units_scale
+                T_Init[i] = log10(Te0 * (ρ)^(-αT)) # assumes \rho now in r_g
+            end
+            scatterlines!(ax,pos,num_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
+            scatterlines!(ax,pos,T_Init,color = theme.textcolor[],markersize=5.0,linestyle=linestyles[3])
+            push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[3],linewidth = 2.0))
+            push!(line_labels,L"%$(Fiducial_parameters[5])")
+        end
+        
+        if legend
+            axislegend(ax,legend_elements,line_labels,position = :rt)
+        end
+
+        end # with_theme
+
+        return fig
+
+    end
+
+    """
         EquatorialPlaneMomentumDistributionPlot1D(type,PhaseSpace,sol,species;...)
 
     Returns a plot of the momentum distribution of a `species` along the equatorial plane (z=0 in cylindrical coordinates) as a function of time.
