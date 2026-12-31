@@ -22,7 +22,7 @@ Common keyword arguments:
 - `colorrange::Tuple{<:Real,<:Real}=(nothing,nothing)`: Sets the colorrange for the plot
 - `strokewidth::Float64=0.1`: Width of polygon boundary lines in plot.
 """
-function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_B=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),colorrange::Tuple{<:Real, <:Real}=(nothing,nothing),strokewidth::Flaot64=0.1)
+function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::OutputStruct,coordinates::AbstractCoordinates,surface::Tuple{String,Int64};time_idx::Int64=1,fig=nothing,theme=DiplodocusDark(),title=nothing,wide=false,plot_limits=(nothing,nothing),log_B=false,figsize::Tuple{Int64,Int64}=(576,216),x_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),y_units::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),BFieldUnits::Tuple{Float64,String}=(1.0,"\\text{Code Units}"),colorrange::Tuple{<:Real, <:Real}=(nothing,nothing),strokewidth::Float64=0.1)
 
     CairoMakie.activate!(inline=true) # plot in vs code window
 
