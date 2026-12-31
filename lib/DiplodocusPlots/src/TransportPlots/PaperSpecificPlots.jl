@@ -398,9 +398,9 @@
 
             push!(legend_elements,LineElement(color = theme.textcolor[], linestyle = linestyles[linestyle_idx],linewidth = 2.0))
             if t_idx == 1
-                push!(line_labels,L"$\\text{Initial}$")
+                push!(line_labels,L"\text{Initial}")
             else
-                push!(line_labels,L"$\\text{Final}$")
+                push!(line_labels,L"\text{Final}")
             end
             
             end # time loop
