@@ -316,7 +316,7 @@
         xlab = L"$\log_{10}\left(\rho\, \left[%$(x_units_string)\right]\right)$"
 
         ax = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect())
-        ax_right = Axis(fig[1,1],xlabel=xlab,ylabel=ylab,aspect=DataAspect(),yaxisposition=:right)
+        ax_right = Axis(fig[1,1],xlabel=xlab,ylabel=ylab_right,aspect=DataAspect(),yaxisposition=:right)
         hidespines!(ax_right)
         hidexdecorations!(ax_right)
         ax.limits = (plot_x_lims,plot_n_lims)
