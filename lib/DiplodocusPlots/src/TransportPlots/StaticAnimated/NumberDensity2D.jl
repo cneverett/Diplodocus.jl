@@ -430,7 +430,31 @@ function GJMultiplicityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Out
 
         multi_local = num_GJ == 0 ? NaN : num / num_GJ
 
-        multi[x_plot_idx,y_plot_idx] += multi_local
+        # filter out points outside of plot limits
+        inside_plot = true 
+        if plot_limits[1] != nothing && plot_limits[2] != nothing
+            buff_x = (plot_limits[1][2] - plot_limits[1][1]) * 0.25
+            buff_y = (plot_limits[2][2] - plot_limits[2][1]) * 0.25
+            x_plot_max = plot_limits[1][2] + buff_x
+            x_plot_min = plot_limits[1][1] - buff_x
+            y_plot_max = plot_limits[2][2] + buff_y
+            y_plot_min = plot_limits[2][1] - buff_y
+            if surface_string == "xy"
+                if pos_plot[2] < x_plot_min || pos_plot[2] > x_plot_max || pos_plot[3] < y_plot_min || pos_plot[3] > y_plot_max
+                    inside_plot = false
+                end
+            elseif surface_string == "yz"
+                if pos_plot[3] < x_plot_min || pos_plot[3] > x_plot_max || pos_plot[4] < y_plot_min || pos_plot[4] > y_plot_max
+                    inside_plot = false
+                end
+            elseif surface_string == "xz"
+                if pos_plot[2] < x_plot_min || pos_plot[2] > x_plot_max || pos_plot[4] < y_plot_min || pos_plot[4] > y_plot_max
+                    inside_plot = false
+                end
+            end
+        end
+
+        multi[x_plot_idx,y_plot_idx] += inside_plot ? multi_local : 0.0
         if surface_string == "xy"
             x_points[x_plot_idx,y_plot_idx] = pos_plot[2]
             y_points[x_plot_idx,y_plot_idx] = pos_plot[3]
