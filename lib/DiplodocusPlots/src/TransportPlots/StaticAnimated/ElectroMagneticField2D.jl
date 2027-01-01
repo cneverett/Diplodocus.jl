@@ -104,6 +104,29 @@ function MagneticFieldPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Outp
             B = 0.0
         end
 
+        # filter out points outside of plot limits 
+        if plot_limits[1] != nothing && plot_limits[2] != nothing
+            buff_x = (plot_limits[1][2] - plot_limits[1][1]) * 0.1
+            buff_y = (plot_limits[2][2] - plot_limits[2][1]) * 0.1
+            x_plot_max = plot_limits[1][2] + buff_x
+            x_plot_min = plot_limits[1][1] - buff_x
+            y_plot_max = plot_limits[2][2] + buff_y
+            y_plot_min = plot_limits[2][1] - buff_y
+            if surface_string == "xy"
+                if pos_plot[2] < x_plot_min || pos_plot[2] > x_plot_max || pos_plot[3] < y_plot_min || pos_plot[3] > y_plot_max
+                    B = 0.0
+                end
+            elseif surface_string == "yz"
+                if pos_plot[3] < x_plot_min || pos_plot[3] > x_plot_max || pos_plot[4] < y_plot_min || pos_plot[4] > y_plot_max
+                    B = 0.0
+                end
+            elseif surface_string == "xz"
+                if pos_plot[2] < x_plot_min || pos_plot[2] > x_plot_max || pos_plot[4] < y_plot_min || pos_plot[4] > y_plot_max
+                    B = 0.0
+                end
+            end
+        end
+
         Bfield[x_plot_idx,y_plot_idx] += B
         if surface_string == "xy"
             x_points[x_plot_idx,y_plot_idx] = pos_plot[2]
