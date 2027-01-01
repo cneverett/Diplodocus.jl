@@ -428,7 +428,7 @@ function GJMultiplicityPlot2D(type::Static,PhaseSpace::PhaseSpaceStruct,sol::Out
 
         println("num = $(num), num_GJ = $(num_GJ), ΩF = $(ΩF), $u, $v, $(u*v), $(PhaseSpace.Grids.B_field[x,y,z])")
 
-        multi_local = num / num_GJ
+        multi_local = num_GJ == 0 ? NaN : num / num_GJ
 
         multi[x_plot_idx,y_plot_idx] += multi_local
         if surface_string == "xy"
